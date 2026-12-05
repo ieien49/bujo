@@ -1075,6 +1075,7 @@ select.cfilt { cursor: pointer; }
   font-size:10px; cursor:pointer; opacity:0; transition:opacity .12s;
 }
 .swatch-item:hover .swatch-item-edit { opacity:1; }
+@media (hover:none) { .swatch-item-edit { opacity:1; } }
 
 /* Recherche globale collections */
 .col-search-bar {
@@ -4193,6 +4194,11 @@ function ensureGlobalSearchData() {
     mindmapLoaded = true;
     proms.push(Promise.resolve(typeof grist !== 'undefined' ? window.mmBoot() : null));
   }
+  if (!mypadLoaded && typeof grist !== 'undefined') {
+    mypadLoaded = true;
+    window.mypadInit();
+    proms.push(window.mypadLoadP);
+  }
   return Promise.all(proms);
 }
 
@@ -4269,6 +4275,19 @@ function renderGlobalSearchResults(qRaw) {
     }) });
   }
 
+  if (tabAllowed('mypad') && typeof window.mypadGetSearchData === 'function') {
+    const mp = window.mypadGetSearchData();
+    const mpHits = mp.caps.filter(c => {
+      if (c.Archive) return false;
+      const texte = (c.Contenu || '').replace(/<[^>]+>/g, ' ');
+      return [c.Titre, texte, c.Etiquettes, c.Lien].some(v => (v || '').toLowerCase().includes(q));
+    }).slice(0, 8);
+    if (mpHits.length) groups.push({ label: 'MyPad', items: mpHits.map(c => {
+      const pad = mp.pads.find(p => p.id === Number(c.Pad));
+      return { title: c.Titre || '(sans titre)', sub: pad ? (pad.Titre || '') : '', onclick: `gsearchGoMypad(${c.id})` };
+    }) });
+  }
+
   if (!groups.length) { box.innerHTML = `<div class="gsearch-empty">Aucun résultat pour « ${esc(qRaw)} »</div>`; return; }
 
   box.innerHTML = groups.map(g => `
@@ -4303,6 +4322,11 @@ function gsearchGoOutliner(id) {
   closeGlobalSearch();
   switchTab('outliner');
   setTimeout(() => outZoomTo(id), 80);
+}
+function gsearchGoMypad(capId) {
+  closeGlobalSearch();
+  switchTab('mypad');
+  setTimeout(() => { if (window.mypadGoToCap) window.mypadGoToCap(capId); }, 100);
 }
 function gsearchGoMindmap(nodeId, mapId) {
   closeGlobalSearch();
@@ -11810,7 +11834,15 @@ onDocument('click', async e => {
 }
 let t = null;
 window.mypadReload = load;
-load();
+window.mypadGetSearchData = () => ({ pads: pads.slice(), caps: caps.slice() });
+window.mypadGoToCap = async function (capId) {
+  await load();
+  const c = caps.find(x => x.id === capId);
+  if(!c) return;
+  selectPad(Number(c.Pad));
+  setTimeout(() => openCapsuleEditor(c), 60);
+};
+window.mypadLoadP = load();
 
 };
 </script>
