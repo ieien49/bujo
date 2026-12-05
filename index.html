@@ -2329,6 +2329,10 @@ select.cour-input-field { -webkit-appearance: menulist; appearance: menulist; }
     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h0a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M17 2a5 5 0 0 0-5 5v6h5"/><path d="M17 13v9"/></svg>
     <span class="tab-label">Repas</span>
   </button>
+  <button class="app-tab" data-tab="mypad" onclick="switchTab('mypad')">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg>
+    <span class="tab-label">MyPad</span>
+  </button>
 </div>
   <span id="offlineDot" class="offline-dot" title=""></span>
   <button class="gsearch-btn" onclick="openGlobalSearch()" title="Rechercher partout">
@@ -2907,6 +2911,10 @@ select.cour-input-field { -webkit-appearance: menulist; appearance: menulist; }
   <!-- ══════════════════════════════════════════
        ONGLET REPAS
        ══════════════════════════════════════════ -->
+  <div class="page" id="page-mypad">
+    <iframe id="mypadFrame" title="MyPad" allow="clipboard-write; fullscreen" style="flex:1;width:100%;border:0;background:#fff"></iframe>
+  </div>
+
   <div class="page" id="page-repas">
     <div class="repas-topbar">
       <div class="repas-subtabs">
@@ -3040,6 +3048,12 @@ select.cour-input-field { -webkit-appearance: menulist; appearance: menulist; }
       <span class="wcfg-tabrow-key">Repas</span>
       <input type="text" class="wcfg-tabrow-input" id="wcfgLabelRepas" placeholder="Repas">
       <div class="wcfg-tog-sw" id="wcfg-tog-repas_on" onclick="wcfgToggle('repas_on')"></div>
+    </div>
+    <div class="wcfg-tabrow" data-tab="mypad">
+      <div class="wcfg-tabrow-move"><button onclick="wcfgMoveTab('mypad',-1)">▲</button><button onclick="wcfgMoveTab('mypad',1)">▼</button></div>
+      <span class="wcfg-tabrow-key">MyPad</span>
+      <input type="text" class="wcfg-tabrow-input" id="wcfgLabelMypad" placeholder="MyPad">
+      <div class="wcfg-tog-sw" id="wcfg-tog-mypad_on" onclick="wcfgToggle('mypad_on')"></div>
     </div>
     </div>
     <div class="wcfg-hint" style="margin-bottom:12px">Le libellé personnalise le nom affiché ; l'interrupteur active ou masque l'onglet. Les flèches ▲▼ changent l'ordre d'affichage.</div>
@@ -3248,7 +3262,7 @@ function applyConfigValues() {
     titleEl.classList.toggle('vis', !!effTitre);
   }
 
-    const tabVis = { bujo: cfgOn('bujo_on'), lectures: cfgOn('lectures_on'), collections: cfgOn('collections_on'), outliner: cfgOn('outliner_on'), mindmap: cfgOn('mindmap_on'), kanban: cfgOn('kanban_on'), repas: cfgOn('repas_on') };
+    const tabVis = { bujo: cfgOn('bujo_on'), lectures: cfgOn('lectures_on'), collections: cfgOn('collections_on'), outliner: cfgOn('outliner_on'), mindmap: cfgOn('mindmap_on'), kanban: cfgOn('kanban_on'), repas: cfgOn('repas_on'), mypad: cfgOn('mypad_on') };
   if (guestProfile) { Object.keys(tabVis).forEach(t => { tabVis[t] = tabVis[t] && guestProfile.tabs.includes(t); }); }
   Object.keys(tabVis).forEach(tab => {
     const el = document.querySelector(`[data-tab="${tab}"]`);
@@ -3266,6 +3280,7 @@ function applyConfigValues() {
    setLabel('mindmap', CFG.label_mindmap, 'Mind Map');
   setLabel('kanban', CFG.label_kanban, 'Kanban');
   setLabel('repas', CFG.label_repas, 'Repas');
+  setLabel('mypad', CFG.label_mypad, 'MyPad');
 
   document.getElementById('n-bdays').style.display = cfgOn('bday_on') ? '' : 'none';
   document.getElementById('bujoProjetCol').style.display = cfgOn('projet_on') ? '' : 'none';
@@ -3275,7 +3290,7 @@ function applyConfigValues() {
     applyTabOrder();
   const activeTab = document.querySelector('.app-tab.active');
   if (activeTab && activeTab.style.display === 'none') {
-    const nextTab = ['bujo','lectures','collections','outliner','mindmap','kanban','repas'].find(t => tabVis[t]);
+    const nextTab = ['bujo','lectures','collections','outliner','mindmap','kanban','repas','mypad'].find(t => tabVis[t]);
     if (nextTab) switchTab(nextTab);
   }
 
@@ -3287,8 +3302,8 @@ function applyConfigValues() {
 // ══════════════════════════════════════════════════════
 let wcfgRowIds = {};
 let wcfgSaveT = null;
-const WCFG_TOGGLE_KEYS = ['bujo_on','lectures_on','collections_on','outliner_on','mindmap_on','kanban_on','repas_on','bday_on','projet_on','col_cal_on','col_week_on','week_weekend_on'];
-const WCFG_ALL_KEYS = ['titre','accent','label_bujo','label_lectures','label_collections','label_outliner','label_mindmap','label_kanban','label_repas','default_bujo_view','tab_order','guest_profiles', ...WCFG_TOGGLE_KEYS];
+const WCFG_TOGGLE_KEYS = ['bujo_on','lectures_on','collections_on','outliner_on','mindmap_on','kanban_on','repas_on','mypad_on','bday_on','projet_on','col_cal_on','col_week_on','week_weekend_on'];
+const WCFG_ALL_KEYS = ['titre','accent','label_bujo','label_lectures','label_collections','label_outliner','label_mindmap','label_kanban','label_repas','label_mypad','default_bujo_view','tab_order','guest_profiles', ...WCFG_TOGGLE_KEYS];
 
 const urlParams = new URLSearchParams(location.search);
 const guestSlug = urlParams.get('vue');
@@ -3390,7 +3405,7 @@ function wcfgRenderGuests() {
   if (!box) return;
   const profiles = getGuestProfiles();
   if (!profiles.length) { box.innerHTML = '<div class="wcfg-hint" style="margin-bottom:8px">Aucun profil invité pour l\'instant.</div>'; return; }
-  const tabLabels = {bujo:'Bujo',lectures:'Lectures',collections:'Collections',outliner:'Outliner',mindmap:'Mind Map',kanban:'Kanban',repas:'Repas'};
+  const tabLabels = {bujo:'Bujo',lectures:'Lectures',collections:'Collections',outliner:'Outliner',mindmap:'Mind Map',kanban:'Kanban',repas:'Repas',mypad:'MyPad'};
   box.innerHTML = profiles.map(p => {
     const tabsH = DEFAULT_TAB_ORDER.map(t => {
       const lbl = CFG['label_' + t] || tabLabels[t];
@@ -3436,7 +3451,7 @@ function wcfgRenderGuests() {
     </div>`;
   }).join('');
 }
-const DEFAULT_TAB_ORDER = ['bujo','lectures','collections','outliner','mindmap','kanban','repas'];
+const DEFAULT_TAB_ORDER = ['bujo','lectures','collections','outliner','mindmap','kanban','repas','mypad'];
 
 function getTabOrder() {
   const saved = (CFG.tab_order || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -3499,6 +3514,7 @@ function wcfgRefreshFields() {
   document.getElementById('wcfgLabelMindmap').value = CFG.label_mindmap || '';
   document.getElementById('wcfgLabelKanban').value = CFG.label_kanban || '';
   document.getElementById('wcfgLabelRepas').value = CFG.label_repas || '';
+  document.getElementById('wcfgLabelMypad').value = CFG.label_mypad || '';
   const hex = CFG.accent || '#e8a020';
   document.getElementById('wcfgAccentHex').value = hex;
   document.getElementById('wcfgAccentPicker').value = /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#e8a020';
@@ -3552,6 +3568,7 @@ document.getElementById('wcfgLabelOutliner').addEventListener('input', e => { CF
 document.getElementById('wcfgLabelMindmap').addEventListener('input', e => { CFG.label_mindmap = e.target.value; });
 document.getElementById('wcfgLabelKanban').addEventListener('input', e => { CFG.label_kanban = e.target.value; });
 document.getElementById('wcfgLabelRepas').addEventListener('input', e => { CFG.label_repas = e.target.value; });
+document.getElementById('wcfgLabelMypad').addEventListener('input', e => { CFG.label_mypad = e.target.value; });
 document.getElementById('wcfgDefaultView').addEventListener('change', e => { CFG.default_bujo_view = e.target.value; });
 
 async function wcfgSaveConfig() {
@@ -3852,6 +3869,29 @@ function switchRepasSubTab(sub) {
     loadCourses();
   }
 }
+
+// ══════════════════════════════════════════════════════
+//  MYPAD (iframe isolée : son CSS et son JS n'interfèrent pas avec le projet)
+// ══════════════════════════════════════════════════════
+const MYPAD_URL = ''; // URL du widget MyPad autonome (pour les liens de partage) — optionnel
+let mypadLoaded = false;
+function mypadBoot() {
+  const fr = document.getElementById('mypadFrame');
+  if (!fr) return;
+  if (mypadLoaded) {                       // retour sur l'onglet : on rafraîchit les données
+    try { if (fr.contentWindow && fr.contentWindow.load) fr.contentWindow.load(); } catch (e) {}
+    return;
+  }
+  if (typeof grist === 'undefined') {
+    fr.srcdoc = '<p style="font:14px sans-serif;padding:20px;color:#555">MyPad nécessite Grist (mode démo non disponible).</p>';
+    mypadLoaded = true; return;
+  }
+  mypadLoaded = true;
+  const html = document.getElementById('mypadSrc').textContent.replace(/<\\\/script/g, '</script');
+  fr.addEventListener('load', () => { try { fr.contentWindow.MYPAD_URL = MYPAD_URL; } catch (e) {} }, { once: true });
+  fr.srcdoc = html;
+}
+
 function switchTab(tab) {
   // 'recettes' et 'menus' sont d'anciens noms d'onglet (avant fusion) : on les
   // ramène vers l'onglet 'repas' avec le bon sous-onglet, pour rester
@@ -3887,6 +3927,7 @@ function switchTab(tab) {
     if (typeof grist !== 'undefined') loadKanban();
     else kbInitDemo();
   }
+  if (navTab === 'mypad') mypadBoot();
   if (typeof grist !== 'undefined' && navTab !== currentTabStored) {
     currentTabStored = navTab;
     try { localStorage.setItem('bujoWidget_lastTab_' + CACHE_NS, navTab); } catch(e) {}
@@ -6782,7 +6823,7 @@ if(typeof grist!=='undefined'){
     loadConfig();
     try {
       const savedTab = localStorage.getItem('bujoWidget_lastTab_' + CACHE_NS);
-      if (savedTab && ['bujo','lectures','collections','outliner','mindmap','repas'].includes(savedTab) && savedTab !== 'bujo') {
+      if (savedTab && ['bujo','lectures','collections','outliner','mindmap','kanban','repas','mypad'].includes(savedTab) && savedTab !== 'bujo') {
         currentTabStored = savedTab;
         switchTab(savedTab);
       } else {
@@ -9866,5 +9907,1930 @@ function kbInitDemo() {
   </div>
 
 <div id="printColArea"></div>
+<script type="text/html" id="mypadSrc">
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pads</title>
+<script>window.grist = window.parent.grist; /* API Grist partagée avec le projet hôte */<\/script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;color:#1F2937;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px}
+button{font:inherit;cursor:pointer}
+#app{height:100vh}
+.layout{display:flex;height:100%}
+/* Sidebar */
+.side{width:240px;flex:none;border-right:1px solid #E5E7EB;background:#fff;display:flex;flex-direction:column}
+.side-h{padding:14px 14px 10px;font-weight:600;font-size:15px;color:#111827}
+.side .btn{margin:0 14px 10px}
+.pad-list{list-style:none;margin:0;padding:0 8px 8px;overflow:auto;flex:1}
+.pad-item{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 10px;border-radius:8px;cursor:pointer;color:#374151}
+.pad-item:hover{background:#F3F4F6}
+.pad-item.on{background:#EFF6FF;color:#1D4ED8;font-weight:600}
+.pad-item .pt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pad-item .cnt{font-size:11px;color:#6B7280;background:#F3F4F6;border-radius:10px;padding:1px 7px}
+.pad-item.on .cnt{background:#DBEAFE;color:#1D4ED8}
+.pad-item .ib{display:none}
+.pad-item:hover .ib{display:inline-flex}
+.ib{border:0;background:transparent;width:26px;height:26px;border-radius:6px;align-items:center;justify-content:center;color:#6B7280;padding:0}
+.ib:hover{background:#E5E7EB;color:#111827}
+.ib:disabled{opacity:.3;cursor:default;background:transparent}
+.ib svg{width:15px;height:15px}
+/* Main */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.main-h{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid #E5E7EB;flex-wrap:wrap}
+.main-h h1{margin:0;font-size:18px;font-weight:600;flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid #D1D5DB;border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:7px 12px;color:#4B5563}
+.seg button+button{border-left:1px solid #D1D5DB}
+.seg button.on{background:#EFF6FF;color:#1D4ED8;font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #D1D5DB;background:#fff;color:#374151;border-radius:8px;padding:7px 12px;line-height:1.2}
+.btn:hover{background:#F9FAFB}
+.btn.pri{background:#2563EB;border-color:#2563EB;color:#fff}
+.btn.pri:hover{background:#1D4ED8}
+.btn.danger{background:#DC2626;border-color:#DC2626;color:#fff}
+.btn svg{width:16px;height:16px}
+.board-area{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.board-wrap{flex:1;min-height:0;overflow:auto;background:#fff}
+.zoomer{position:relative}
+.zoomctl{position:absolute;right:18px;bottom:18px;z-index:20;display:flex;align-items:center;gap:2px;background:#fff;border:1px solid #E5E7EB;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);padding:3px}
+.zoomctl button{display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;width:30px;height:30px;border-radius:8px;color:#374151;padding:0}
+.zoomctl button:hover{background:#F3F4F6}
+.zoomctl button svg{width:16px;height:16px}
+.zoomctl .zl{width:auto;min-width:54px;padding:0 6px;font-size:12px;font-weight:600}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#6B7280;gap:12px;padding:24px;text-align:center}
+/* Board */
+.board.mur{position:relative;min-height:100%}
+.board.mur .card{position:absolute;width:280px}
+.board.flux{max-width:640px;margin:0 auto;padding:24px 16px;display:flex;flex-direction:column;gap:16px}
+.card{position:relative;background:#fff;border:1px solid #E5E7EB;border-top:4px solid #CBD5E1;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow:hidden}
+.card .cover{display:block;width:100%;max-height:180px;object-fit:cover}
+.card-body{padding:12px 14px 14px}
+.card h3{margin:0 0 6px;font-size:15px;font-weight:600;color:#111827;word-break:break-word}
+.rich{color:#374151;line-height:1.5;word-break:break-word}
+.rich ul,.rich ol{margin:4px 0;padding-left:20px}
+.rich p,.rich div{margin:0}
+.link{display:inline-flex;align-items:center;gap:6px;margin-top:10px;color:#1D4ED8;text-decoration:none;font-size:13px;max-width:100%}
+.link:hover{text-decoration:underline}
+.link svg{width:14px;height:14px;flex:none}
+.link span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;background:rgba(17,24,39,.08);color:#374151;border-radius:10px;padding:2px 8px;margin-bottom:8px}
+.badge svg{width:12px;height:12px}
+/* Carte : média arrondi + onglet de format / lien */
+.media{position:relative;display:block;margin:12px 12px 0;border-radius:14px;overflow:hidden;background:#F3F4F6;color:inherit;text-decoration:none;-webkit-user-drag:none}
+.media .cover{-webkit-user-drag:none}
+.media.ph{height:96px;display:flex;align-items:center;justify-content:center;color:#9CA3AF}
+.ph-i{display:flex}
+.ph-i svg{width:30px;height:30px}
+.tab{position:absolute;left:0;bottom:0;max-width:75%;padding:7px 14px 6px 12px;background:#F3F4F6;color:#374151;font-size:13px;font-weight:500;line-height:1.2;border-top-right-radius:14px}
+.tab>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab::after{content:'';position:absolute;left:100%;bottom:0;width:14px;height:14px;background:radial-gradient(circle at 100% 0,transparent 13.5px,#F3F4F6 14px)}
+.card:not(.hasmedia) .card-body{padding-right:44px}
+.kebab{position:absolute;top:8px;right:8px;z-index:3;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.92);box-shadow:0 1px 3px rgba(0,0,0,.25);color:#374151;display:none;align-items:center;justify-content:center;padding:0}
+.kebab svg{width:16px;height:16px}
+.card:hover .kebab{display:flex}
+.pop{position:fixed;z-index:200;background:#fff;border:1px solid #E5E7EB;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px;min-width:176px;display:flex;flex-direction:column}
+.pop button{display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:8px 10px;border-radius:6px;color:#374151;text-align:left}
+.pop button:hover{background:#F3F4F6}
+.pop svg{width:16px;height:16px}
+/* Mode colonnes */
+.board.colonnes{min-height:100%}
+.cols-wrap{display:flex;align-items:flex-start;gap:14px;padding:18px;min-height:100%;width:max-content;min-width:100%}
+.col{width:290px;flex:none;background:transparent;border:1px solid rgba(17,24,39,.12);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:10px}
+.col-h{display:flex;align-items:center;gap:6px;padding:6px 8px;background:rgba(255,255,255,.85);border-radius:8px}
+.col-t{margin:0;flex:1;font-size:14px;font-weight:600;color:#111827;word-break:break-word}
+.col-h .cnt{font-size:11px;color:#6B7280;background:#E5E7EB;border-radius:10px;padding:1px 7px}
+.col-actions{display:none;gap:0}
+.col-actions .ib{display:inline-flex}
+.col-h:hover .col-actions{display:flex}
+.col-body{display:flex;flex-direction:column;gap:10px;min-height:44px;border-radius:8px}
+.col-add{justify-content:center;background:transparent;border-style:dashed}
+.col-new{flex:none;width:200px;justify-content:center;background:#F9FAFB;border-style:dashed;padding:12px}
+.drop-ind{height:4px;border-radius:2px;background:#3B82F6;flex:none}
+.grip{position:absolute;right:6px;bottom:6px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(255,255,255,.85);border:1px solid #E5E7EB;color:#6B7280;cursor:grab;touch-action:none;opacity:.55}
+.card:hover .grip{opacity:1}
+.grip svg{width:14px;height:14px;pointer-events:none}
+.card.dragging{opacity:.3}
+.card.ghost{position:fixed;z-index:1000;pointer-events:none;margin:0;box-shadow:0 12px 28px rgba(0,0,0,.25);transform:rotate(2deg);opacity:.95}
+body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
+@media (hover:none){
+  .col-actions,.kebab{display:flex}
+  .pad-item .ib{display:inline-flex}
+}
+/* Personnalisation / archives */
+.ib.on{color:#2563EB}
+.badge{margin-right:4px}
+.badge.pin{background:#DBEAFE;color:#1D4ED8}
+.pad-head{flex:1;min-width:120px}
+.pad-head h1{flex:none}
+.pad-desc{margin:2px 0 0;font-size:13px;color:#6B7280;white-space:pre-wrap}
+textarea.inp{resize:vertical}
+.arch-list{list-style:none;margin:0;padding:0}
+.arch-it{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #E5E7EB}
+.arch-t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.pats{display:flex;gap:8px;flex-wrap:wrap}
+.pat{width:56px;height:40px;border-radius:8px;border:2px solid #E5E7EB;padding:0;background-color:#fff;font-size:11px;color:#6B7280}
+.pat.on{outline:2px solid #2563EB;outline-offset:2px}
+.filterbar{display:flex;align-items:center;gap:10px;padding:8px 18px;border-bottom:1px solid #E5E7EB;flex-wrap:wrap;background:#fff}
+.search{position:relative;display:flex;align-items:center;flex:0 1 280px;min-width:180px}
+.search>svg{position:absolute;left:10px;width:16px;height:16px;color:#9CA3AF;pointer-events:none}
+.search input{width:100%;border:1px solid #D1D5DB;border-radius:8px;padding:7px 30px 7px 32px;font:inherit;color:#111827;background:#fff}
+.search input:focus{outline:2px solid #BFDBFE;border-color:#3B82F6}
+.search input::-webkit-search-cancel-button,.search input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+.search .ib{position:absolute;right:3px;top:50%;transform:translateY(-50%);display:inline-flex}
+.tagfilters{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #D1D5DB;background:#fff;color:#374151;border-radius:999px;padding:3px 10px;font-size:12px}
+.chip i{font-style:normal;color:#6B7280;font-size:11px}
+.chip:hover{background:#F9FAFB}
+.chip.on{background:#EFF6FF;border-color:#93C5FD;color:#1D4ED8;font-weight:600}
+.chip.on i{color:#1D4ED8}
+.fcount{font-size:12px;color:#6B7280}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{border:0;background:rgba(17,24,39,.07);color:#374151;border-radius:999px;padding:2px 9px;font-size:11px;line-height:1.5}
+button.tag:hover{background:rgba(17,24,39,.14)}
+button.tag.on{background:#DBEAFE;color:#1D4ED8;font-weight:600}
+.pres-stage .tag{font-size:13px}
+.tagbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid #D1D5DB;border-radius:8px;padding:6px 8px}
+.tagbox:focus-within{outline:2px solid #BFDBFE;border-color:#3B82F6}
+.tagbox .tagin{flex:1;min-width:120px;border:0;outline:0;font:inherit;padding:2px;background:transparent}
+.tagbox .tag{display:inline-flex;align-items:center;gap:4px}
+.tagbox .tag button{border:0;background:transparent;padding:0;color:inherit;line-height:1;font-size:14px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.row{display:flex;gap:8px;align-items:center}
+.row .inp{flex:1;min-width:0}
+/* Présentation */
+.pres{background:#fff}
+.pres-body{flex:1;position:relative;display:flex;padding:24px 84px;overflow:auto;touch-action:pan-y;min-height:0;background-color:#fff}
+.pres-stage{width:min(880px,100%);margin:auto}
+.pres-stage .card{position:relative;width:100%}
+.pres-stage .card h3{font-size:clamp(22px,3.2vw,34px);margin-bottom:10px}
+.pres-stage .rich{font-size:clamp(16px,2vw,22px);line-height:1.55}
+.pres-stage .card-body{padding:18px 22px 24px}
+.pres-stage .media{margin:18px 18px 0}
+.pres-stage .card .cover{max-height:46vh;width:100%;object-fit:cover}
+.pres-stage .media.ph{height:140px}
+.pres-stage .tab{font-size:15px}
+.pres-col{display:inline-block;margin-bottom:12px;padding:4px 12px;border-radius:999px;background:rgba(17,24,39,.08);color:#374151;font-size:13px;font-weight:600}
+.pres-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:48px;height:48px;border-radius:50%;border:1px solid #E5E7EB;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.18);color:#374151;display:flex;align-items:center;justify-content:center;padding:0}
+.pres-nav.prev{left:18px}
+.pres-nav.next{right:18px}
+.pres-nav:disabled{opacity:.3;cursor:default}
+.pres-nav svg{width:22px;height:22px}
+.pres-bar{height:4px;background:rgba(17,24,39,.08)}
+.pres-bar i{display:block;height:100%;background:#2563EB;transition:width .2s}
+.pres-count{font-weight:600;color:#4B5563;font-variant-numeric:tabular-nums}
+@keyframes presNext{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes presPrev{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.pres-stage.dn{animation:presNext .22s ease-out}
+.pres-stage.dp{animation:presPrev .22s ease-out}
+@media (max-width:640px){
+  .pres-body{padding:16px 12px 76px}
+  .pres-nav{top:auto;bottom:16px;transform:none;width:44px;height:44px}
+  .pres-nav.prev{left:16px}
+  .pres-nav.next{right:16px}
+}
+.card .media.vid{aspect-ratio:16/9;cursor:pointer;background:#111827}
+.card .media.vid .cover{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover}
+.media.vid.playing{cursor:default}
+.media.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.playbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:rgba(17,24,39,.72);color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.playbtn svg{width:24px;height:24px;fill:#fff;stroke:#fff;margin-left:3px}
+.media.vid:hover .playbtn{background:rgba(220,38,38,.92)}
+.cover.pdfc{object-position:center top}
+.files{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:10px}
+.files:empty{display:none}
+.fchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid rgba(17,24,39,.14);background:rgba(255,255,255,.75);color:#1D4ED8;border-radius:8px;padding:4px 9px;font-size:12px;line-height:1.3}
+.fchip svg{width:14px;height:14px;flex:none}
+.fchip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fchip i{font-style:normal;color:#6B7280;font-size:11px;flex:none}
+button.fchip:hover{background:#fff;text-decoration:underline}
+.fchip button{border:0;background:transparent;padding:0;color:#6B7280;font-size:14px;line-height:1}
+.filelist{display:flex;flex-wrap:wrap;gap:6px}
+.pres-stage .fchip{font-size:14px;padding:6px 12px}
+.exp{padding:24px;font-size:14px;line-height:normal;color:#1F2937;background-color:#fff}
+.exp-head{margin:0 0 18px;padding:0 4px}
+.exp-head h1{margin:0;font-size:24px;font-weight:700;color:#111827}
+.exp-head p{margin:6px 0 0;color:#4B5563;font-size:14px;white-space:pre-wrap}
+/* Cartes sombres : texte clair */
+.card.dk h3{color:#fff}
+.card.dk .rich{color:#F3F4F6}
+.card.dk .link{color:#BFDBFE}
+.card.dk .badge{background:rgba(255,255,255,.2);color:#fff}
+.card.dk .badge.pin{background:#DBEAFE;color:#1D4ED8}
+.card.dk .tag{background:rgba(255,255,255,.18);color:#fff}
+.card.dk button.tag:hover{background:rgba(255,255,255,.3)}
+.card.dk button.tag.on{background:#DBEAFE;color:#1D4ED8}
+.card.dk .fchip{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
+.card.dk .fchip i{color:#E5E7EB}
+.card.dk{border-color:rgba(255,255,255,.12)}
+/* Modals */
+#modalRoot .overlay{position:fixed;inset:0;background:rgba(17,24,39,.4);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.modal{background:#fff;border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.25);width:100%;max-width:440px;max-height:92vh;overflow:auto;padding:20px}
+.modal.wide{max-width:560px}
+.modal h2{margin:0 0 14px;font-size:17px}
+.lbl{display:block;margin:12px 0 4px;font-size:12px;font-weight:600;color:#4B5563}
+.inp{width:100%;border:1px solid #D1D5DB;border-radius:8px;padding:8px 10px;font:inherit;color:#111827;background:#fff}
+.inp:focus,.ed:focus{outline:2px solid #BFDBFE;border-color:#3B82F6}
+.mfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.err{color:#DC2626;font-size:12px;margin-top:4px}
+.palette{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:28px;height:28px;border-radius:50%;border:2px solid #E5E7EB;padding:0}
+.sw.on{outline:2px solid #2563EB;outline-offset:2px}
+.tb{display:flex;gap:2px;border:1px solid #D1D5DB;border-bottom:0;border-radius:8px 8px 0 0;padding:4px;background:#F9FAFB}
+.tb button{border:0;background:transparent;min-width:30px;height:28px;border-radius:6px;color:#374151}
+.tb button:hover{background:#E5E7EB}
+.ed{min-height:120px;max-height:240px;overflow:auto;border:1px solid #D1D5DB;border-radius:0 0 8px 8px;padding:10px;line-height:1.5}
+.ed ul,.ed ol{margin:4px 0;padding-left:20px}
+.chk{display:flex;align-items:center;gap:8px;margin-top:14px}
+.thumb{margin-top:8px;max-height:90px;max-width:100%;border-radius:6px;display:none}
+/* Fullscreen / Agencer */
+.fs{position:fixed;inset:0;background:#fff;z-index:50;display:flex;flex-direction:column}
+.fs-h{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid #E5E7EB}
+.fs-t{font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px}
+.fs-t svg{width:18px;height:18px}
+.sp{flex:1}
+.hint{color:#6B7280;font-size:12px}
+.fs-body{flex:1;overflow:auto}
+.arr-scroll{flex:1;overflow:auto;background:#fff}
+.arr-canvas{position:relative;background-image:radial-gradient(#CBD5E1 1px,transparent 1px);background-size:20px 20px}
+.arr-canvas .card{position:absolute;width:280px;cursor:grab;touch-action:none;user-select:none}
+.arr-canvas .card *{pointer-events:none}
+.arr-canvas .card.drag{cursor:grabbing;box-shadow:0 10px 25px rgba(0,0,0,.2);z-index:5}
+/* Setup */
+.setup{max-width:720px;margin:0 auto;padding:28px 20px;line-height:1.5}
+.setup h2{margin-top:0}
+.setup table{border-collapse:collapse;margin:8px 0 18px;width:100%}
+.setup th,.setup td{border:1px solid #E5E7EB;padding:6px 10px;text-align:left}
+.setup th{background:#F9FAFB}
+.setup code{background:#F3F4F6;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="fsRoot"></div>
+<div id="modalRoot"></div>
+
+<script>
+/* ============ Constantes ============ */
+const CELL = 20, CARD_W = 280;
+const lum = h => {
+  const c = [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255).map(v => v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4));
+  return .2126*c[0] + .7152*c[1] + .0722*c[2];
+};
+const shade = (h, f) => '#' + [1,3,5].map(i => {
+  const v = parseInt(h.slice(i,i+2),16);
+  const r = Math.round(f < 0 ? v*(1+f) : v + (255-v)*f);
+  return Math.max(0, Math.min(255, r)).toString(16).padStart(2,'0');
+}).join('');
+const COLORS = [
+  /* Clairs : texte sombre */
+  {k:'blanc',    bg:'#FFFFFF', ac:'#CBD5E1', n:'Blanc'},
+  {k:'ivoire',   bg:'#F6F0E2', n:'Ivoire'},
+  {k:'sable',    bg:'#E9DDBF', n:'Sable'},
+  {k:'sauge',    bg:'#D5DFCD', n:'Sauge'},
+  {k:'brume',    bg:'#D6DFEA', n:'Brume'},
+  {k:'poudre',   bg:'#EDD6D6', n:'Rose poudré'},
+  {k:'lavande',  bg:'#DDD8EA', n:'Lavande'},
+  /* Sombres : texte blanc */
+  {k:'nuit',     bg:'#1F2D4A', n:'Bleu nuit',  dk:true},
+  {k:'sapin',    bg:'#1F4A3F', n:'Vert sapin', dk:true},
+  {k:'bordeaux', bg:'#5A1A2E', n:'Bordeaux',   dk:true},
+  {k:'ardoise',  bg:'#2F3E46', n:'Ardoise',    dk:true},
+  {k:'aubergine',bg:'#4A2F4F', n:'Aubergine',  dk:true},
+  {k:'terre',    bg:'#6B4423', n:'Terre',      dk:true},
+  {k:'olive',    bg:'#4F5A2A', n:'Olive',      dk:true}
+].map(c => {
+  c.dk = !!c.dk;
+  if(!c.ac) c.ac = shade(c.bg, c.dk ? .35 : -.25);
+  return c;
+});
+/* Anciennes couleurs : conservées pour les capsules existantes, non proposées dans l'éditeur */
+const LEGACY = [
+  {k:'jaune',  bg:'#FEF9C3', ac:'#EAB308', n:'Jaune'},
+  {k:'orange', bg:'#FFEDD5', ac:'#F97316', n:'Orange'},
+  {k:'rouge',  bg:'#FEE2E2', ac:'#EF4444', n:'Rouge'},
+  {k:'rose',   bg:'#FCE7F3', ac:'#EC4899', n:'Rose'},
+  {k:'violet', bg:'#EDE9FE', ac:'#8B5CF6', n:'Violet'},
+  {k:'bleu',   bg:'#DBEAFE', ac:'#3B82F6', n:'Bleu'},
+  {k:'vert',   bg:'#DCFCE7', ac:'#22C55E', n:'Vert'},
+  {k:'gris',   bg:'#F1F5F9', ac:'#64748B', n:'Gris'},
+  {k:'perle', bg:'#D1D5DB', ac:'#9da0a4', n:'Gris perle', dk:false},
+  {k:'or', bg:'#C59B27', ac:'#94741d', n:'Or', dk:false},
+  {k:'cuivre', bg:'#B87333', ac:'#8a5626', n:'Cuivre', dk:false},
+  {k:'bronze', bg:'#946900', ac:'#b99e59', n:'Bronze', dk:true},
+  {k:'azur', bg:'#3F7CFF', ac:'#2f5dbf', n:'Bleu vif', dk:false},
+  {k:'acier', bg:'#4F6F9F', ac:'#8da1c1', n:'Bleu acier', dk:true}
+];
+const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const ICON = {
+  edit:  svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
+  trash: svg('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>'),
+  copy:  svg('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+  lock:  svg('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
+  link:  svg('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
+  grid:  svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/>'),
+  full:  svg('<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>'),
+  plus:  svg('<path d="M12 5v14M5 12h14"/>'),
+  close: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
+  left:  svg('<path d="M15 18l-6-6 6-6"/>'),
+  right: svg('<path d="M9 18l6-6-6-6"/>'),
+  grip:  svg('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>'),
+  pin:     svg('<path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z"/>'),
+  archive: svg('<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>'),
+  sliders: svg('<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'),
+  dots:    svg('<circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/>'),
+  download: svg('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'),
+  minus: svg('<path d="M5 12h14"/>'),
+  play: svg('<path d="M7 4v16l13-8Z"/>'),
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
+  image: svg('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>'),
+  paperclip: svg('<path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7-7l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/>')
+};
+
+const BGS = [
+  {v:'',        n:'Blanc'},
+  {v:'#F3F4F6', n:'Gris'},
+  {v:'#DBEAFE', n:'Bleu'},
+  {v:'#DCFCE7', n:'Vert'},
+  {v:'#FEF9C3', n:'Jaune'},
+  {v:'#FFEDD5', n:'Orange'},
+  {v:'#FCE7F3', n:'Rose'},
+  {v:'#EDE9FE', n:'Violet'}
+];
+const FONTS = {
+  systeme:    {n:'Système',    f:"system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"},
+  serif:      {n:'Serif',      f:"Georgia,'Times New Roman',serif"},
+  humaniste:  {n:'Humaniste',  f:"'Trebuchet MS','Segoe UI',Verdana,sans-serif"},
+  mono:       {n:'Mono',       f:"ui-monospace,Menlo,Consolas,monospace"},
+  manuscrite: {n:'Manuscrite', f:"'Segoe Print','Bradley Hand','Comic Sans MS',cursive"}
+};
+
+const INK = 'rgba(17,24,39,.09)';
+const svgTile = (w, h, body) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`)}')`;
+const PATTERNS = {
+  points:     {n:'Points',     i:`radial-gradient(${INK} 1.3px, transparent 1.6px)`, s:'20px 20px'},
+  grille:     {n:'Grille',     i:`linear-gradient(${INK} 1px, transparent 1px), linear-gradient(90deg, ${INK} 1px, transparent 1px)`, s:'24px 24px'},
+  lignes:     {n:'Lignes',     i:`linear-gradient(${INK} 1px, transparent 1px)`, s:'100% 28px'},
+  diagonales: {n:'Diagonales', i:`repeating-linear-gradient(45deg, ${INK} 0, ${INK} 1px, transparent 1px, transparent 12px)`, s:'auto'},
+  damier:     {n:'Damier',     i:`conic-gradient(${INK} 25%, transparent 0 50%, ${INK} 0 75%, transparent 0)`, s:'40px 40px'},
+  vagues:     {n:'Vagues',     i:svgTile(40, 20, '<path d="M0 10 Q10 0 20 10 T40 10" fill="none" stroke="rgba(17,24,39,.12)" stroke-width="1"/>'), s:'40px 20px'},
+  losanges:   {n:'Losanges',   i:svgTile(32, 32, '<path d="M16 2 30 16 16 30 2 16Z" fill="none" stroke="rgba(17,24,39,.12)" stroke-width="1"/>'), s:'32px 32px'},
+  cercles:    {n:'Cercles',    i:svgTile(40, 40, '<circle cx="20" cy="20" r="12" fill="none" stroke="rgba(17,24,39,.12)" stroke-width="1"/>'), s:'40px 40px'}
+};
+const patStyle = k => PATTERNS[k] ? `background-image:${PATTERNS[k].i};background-size:${PATTERNS[k].s};` : '';
+
+/* ============ Etat ============ */
+let pads = [], caps = [], cols = [], cur = null, ready = false, missing = false, errMsg = '', upgradeTried = false;
+const $ = s => document.querySelector(s);
+/* Paramètres d'URL du widget : ?pad=<id ou titre>&fs=1 (mode plein écran en lecture, sans interface d'édition) */
+const QS = new URLSearchParams(location.search);
+const KIOSK = ['1', 'true', 'oui'].includes((QS.get('fs') || '').toLowerCase());
+const QPAD = QS.get('pad');
+const PRES = ['1', 'true', 'oui'].includes((QS.get('present') || '').toLowerCase());
+function padFromParam(){
+  if(!QPAD) return null;
+  const n = Number(QPAD), t = QPAD.trim().toLowerCase();
+  return pads.find(p => p.id === n) || pads.find(p => String(p.Titre || '').trim().toLowerCase() === t) || null;
+}
+
+/* ============ Utilitaires ============ */
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function safeUrl(u){
+  u = String(u || '').trim(); if(!u) return '';
+  if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  try{ const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; }catch(e){ return ''; }
+}
+function host(u){ try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return u; } }
+function colorOf(k){ return COLORS.find(c => c.k === k) || LEGACY.find(c => c.k === k) || COLORS[0]; }
+const snap = v => Math.max(0, Math.round(v / CELL) * CELL);
+const snapUp = v => Math.max(0, Math.ceil(v / CELL) * CELL);
+const byPos = (a,b) => (a.Y||0)-(b.Y||0) || (a.X||0)-(b.X||0) || a.id-b.id;
+const ordKey = c => (c.Ordre > 0 ? c.Ordre : 1e9);
+const byOrdre = (a,b) => ordKey(a) - ordKey(b) || byPos(a,b);
+function modeOf(p){ return p && p.Mode === 'flux' ? 'flux' : (p && p.Mode === 'colonnes' ? 'colonnes' : 'mur'); }
+function fontOf(p){ return (FONTS[p && p.Police] || FONTS.systeme).f; }
+function applyTheme(el, pad){
+  if(!el || !pad) return;
+  const bg = /^#[0-9a-f]{6}$/i.test(pad.Fond || '') ? pad.Fond : '';
+  const img = safeUrl(pad.FondImage);
+  const pat = PATTERNS[pad.Motif];
+  el.style.backgroundColor = bg;
+  if(img){
+    el.style.backgroundImage = 'url("' + img + '")';
+    el.style.backgroundSize = 'cover'; el.style.backgroundPosition = 'center'; el.style.backgroundAttachment = 'fixed'; el.style.backgroundRepeat = 'no-repeat';
+  } else if(pat){
+    el.style.backgroundImage = pat.i;
+    el.style.backgroundSize = pat.s; el.style.backgroundPosition = '0 0'; el.style.backgroundAttachment = 'local'; el.style.backgroundRepeat = 'repeat';
+  } else { el.style.backgroundImage = ''; }
+  el.style.fontFamily = fontOf(pad);
+}
+const pinFirst = l => l.slice().sort((a,b) => (b.Epingle ? 1 : 0) - (a.Epingle ? 1 : 0));
+function plain(h){ const d = document.createElement('div'); d.innerHTML = sanitize(h); return (d.textContent || '').trim().slice(0, 70); }
+
+const ALLOWED = new Set(['B','STRONG','I','EM','U','S','STRIKE','DEL','BR','P','DIV','UL','OL','LI','SPAN']);
+function sanitize(html){
+  const doc = new DOMParser().parseFromString('<body>' + (html || '') + '</body>', 'text/html');
+  (function clean(node){
+    Array.from(node.childNodes).forEach(ch => {
+      if(ch.nodeType === 3) return;
+      if(ch.nodeType !== 1){ ch.remove(); return; }
+      if(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','LINK','META'].includes(ch.tagName)){ ch.remove(); return; }
+      clean(ch);
+      if(ALLOWED.has(ch.tagName)){
+        Array.from(ch.attributes).forEach(a => ch.removeAttribute(a.name));
+      } else {
+        while(ch.firstChild) node.insertBefore(ch.firstChild, ch);
+        ch.remove();
+      }
+    });
+  })(doc.body);
+  return doc.body.innerHTML;
+}
+
+/* ============ Donnees ============ */
+function toRows(t){
+  const keys = Object.keys(t).filter(k => k !== 'id' && k !== 'manualSort');
+  return (t.id || []).map((id,i) => { const o = {id}; keys.forEach(k => o[k] = t[k][i]); return o; });
+}
+const PAD_COLS = [['Description','Text'], ['Fond','Text'], ['FondImage','Text'], ['Police','Text'], ['Motif','Text']];
+const CAP_COLS = [['Colonne','Ref:Colonnes'], ['Ordre','Int'], ['Epingle','Bool'], ['Archive','Bool'], ['Etiquettes','Text'], ['Fichiers','Attachments']];
+async function upgradeSchema(hasCols, padTable, capTable){
+  const a = [];
+  if(!hasCols) a.push(['AddTable', 'Colonnes', [{id:'Pad', type:'Ref:Pads'}, {id:'Titre', type:'Text'}, {id:'Ordre', type:'Int'}]]);
+  PAD_COLS.forEach(([k, t]) => { if(!(k in padTable)) a.push(['AddColumn', 'Pads', k, {type:t, isFormula:false}]); });
+  CAP_COLS.forEach(([k, t]) => { if(!(k in capTable)) a.push(['AddColumn', 'Capsules', k, {type:t, isFormula:false}]); });
+  if(a.length) await grist.docApi.applyUserActions(a);
+}
+async function load(){
+  try{
+    const [p, c] = await Promise.all([grist.docApi.fetchTable('Pads'), grist.docApi.fetchTable('Capsules')]);
+    let colT = null;
+    try{ colT = await grist.docApi.fetchTable('Colonnes'); }catch(e){ colT = null; }
+    if(!colT || PAD_COLS.some(([k]) => !(k in p)) || CAP_COLS.some(([k]) => !(k in c))){
+      if(upgradeTried) throw new Error('Mise à jour automatique du schéma impossible (table Colonnes, colonnes Description/Fond/FondImage/Police/Motif de Pads, Colonne/Ordre/Epingle/Archive/Etiquettes/Fichiers de Capsules).');
+      upgradeTried = true;
+      await upgradeSchema(!!colT, p, c);
+      return load();
+    }
+    pads = toRows(p); caps = toRows(c); cols = toRows(colT); missing = false;
+    if(!pads.find(x => x.id === cur)){
+      let s = null; try{ s = Number(localStorage.getItem('padsCur')); }catch(e){}
+      const qp = padFromParam();
+      cur = qp ? qp.id : (pads.find(x => x.id === s) ? s : (pads[0] ? pads[0].id : null));
+    }
+  }catch(e){ missing = true; errMsg = String((e && e.message) || e); }
+  ready = true; render();
+}
+async function act(actions){
+  const r = await grist.docApi.applyUserActions(actions);
+  await load();
+  return r;
+}
+function padCaps(id){ return caps.filter(c => Number(c.Pad) === id && !c.Archive).sort(byPos); }
+function colsOf(padId){ return cols.filter(c => Number(c.Pad) === padId).sort((a,b) => (a.Ordre||0)-(b.Ordre||0) || a.id-b.id); }
+/* Capsules par colonne. Les capsules sans colonne valide sont rattachées à la 1re colonne. */
+/* Étiquettes + recherche */
+const norm = t => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function tagsOf(c){
+  const seen = new Set(), out = [];
+  String((c && c.Etiquettes) || '').split(',').forEach(t => {
+    t = t.replace(/\s+/g, ' ').trim(); const k = norm(t);
+    if(t && !seen.has(k)){ seen.add(k); out.push(t); }
+  });
+  return out;
+}
+function padTags(padId){
+  const m = new Map();
+  caps.filter(c => Number(c.Pad) === padId && !c.Archive).forEach(c => tagsOf(c).forEach(t => {
+    const k = norm(t), e = m.get(k); if(e) e.n++; else m.set(k, {k, t, n: 1});
+  }));
+  return Array.from(m.values()).sort((a, b) => a.t.localeCompare(b.t, 'fr'));
+}
+let fText = '', fTags = new Set();
+const filterOn = () => !!(fText.trim() || fTags.size);
+function haystack(c){
+  const d = document.createElement('div'); d.innerHTML = sanitize(c.Contenu || '');
+  const l = safeUrl(c.Lien);
+  return norm([c.Titre, d.textContent, l ? host(l) : '', tagsOf(c).join(' ')].join(' '));
+}
+function capMatches(c){
+  if(fTags.size && !tagsOf(c).some(t => fTags.has(norm(t)))) return false;
+  const q = norm(fText);
+  if(q){ const h = haystack(c); if(!q.split(/\s+/).every(w => h.includes(w))) return false; }
+  return true;
+}
+function colLists(padId, onlyPublic, filt){
+  const cl = colsOf(padId), out = new Map(cl.map(c => [c.id, []]));
+  if(!cl.length) return {cl, out};
+  padCaps(padId).filter(c => !(onlyPublic && c.Prive) && (!filt || capMatches(c))).forEach(c => {
+    (out.get(Number(c.Colonne)) || out.get(cl[0].id)).push(c);
+  });
+  out.forEach(l => l.sort((a, b) => (b.Epingle ? 1 : 0) - (a.Epingle ? 1 : 0) || byOrdre(a, b)));
+  return {cl, out};
+}
+function orderAction(colId, ids){
+  if(!ids.length) return null;
+  return ['BulkUpdateRecord', 'Capsules', ids, {Colonne: ids.map(() => colId), Ordre: ids.map((_,i) => i + 1)}];
+}
+function selectPad(id){ fText = ''; fTags.clear(); cur = id; try{ localStorage.setItem('padsCur', String(id)); }catch(e){} render(); }
+
+/* ============ Rendu ============ */
+const KIND = {pdf:'PDF', doc:'DOC', docx:'DOC', odt:'DOC', rtf:'DOC', txt:'TXT', xls:'XLS', xlsx:'XLS', ods:'XLS', csv:'CSV', ppt:'PPT', pptx:'PPT', odp:'PPT', zip:'ZIP',
+  mp3:'AUDIO', wav:'AUDIO', m4a:'AUDIO', ogg:'AUDIO', mp4:'VIDÉO', mov:'VIDÉO', webm:'VIDÉO', png:'IMAGE', jpg:'IMAGE', jpeg:'IMAGE', gif:'IMAGE', webp:'IMAGE', svg:'IMAGE', avif:'IMAGE', bmp:'IMAGE'};
+function extOf(name){ const m = /\.([a-z0-9]{2,5})$/i.exec(String(name || '')); return m ? m[1].toLowerCase() : ''; }
+function pathExt(u){ try{ return extOf(new URL(u).pathname); }catch(e){ return ''; } }
+function kindLabel(name){ const e = extOf(name); return KIND[e] || (e ? e.toUpperCase() : ''); }
+function linkLabel(u){
+  const h = host(u), k = KIND[pathExt(u)];
+  if(k) return k;
+  if(/(^|\.)(youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com)$/.test(h)) return 'VIDÉO';
+  return h;
+}
+/* Vignette de la 1re page d'un PDF (pdf.js, chargé à la demande) */
+const PDFJS_V = '3.11.174';
+let pdfjsP = null, pdfRun = 0;
+const pdfWait = [], thumbCache = new Map();
+function loadPdfJs(){
+  if(pdfjsP) return pdfjsP;
+  pdfjsP = new Promise(res => {
+    if(window.pdfjsLib) return res(window.pdfjsLib);
+    const sc = document.createElement('script');
+    const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + PDFJS_V + '/';
+    sc.src = base + 'pdf.min.js';
+    sc.onload = () => { try{ window.pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js'; res(window.pdfjsLib); }catch(e){ res(null); } };
+    sc.onerror = () => res(null);
+    document.head.appendChild(sc);
+  });
+  return pdfjsP;
+}
+function pdfSlot(fn){
+  return new Promise(res => {
+    const go = () => { pdfRun++; fn().then(res, () => res(null)).finally(() => { pdfRun--; const nx = pdfWait.shift(); if(nx) nx(); }); };
+    if(pdfRun < 2) go(); else pdfWait.push(go);
+  });
+}
+function pdfThumb(key, url){
+  if(thumbCache.has(key)) return thumbCache.get(key);
+  const pr = pdfSlot(async () => {
+    const lib = await loadPdfJs(); if(!lib) return null;
+    let doc = null;
+    const work = (async () => {
+      doc = await lib.getDocument({url, withCredentials: false, disableAutoFetch: true, isEvalSupported: false}).promise;
+      const page = await doc.getPage(1), v0 = page.getViewport({scale: 1});
+      const vp = page.getViewport({scale: Math.min(2, 640 / v0.width)});
+      const cv = document.createElement('canvas'); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+      const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      await page.render({canvasContext: ctx, viewport: vp}).promise;
+      return cv.toDataURL('image/jpeg', 0.82);
+    })();
+    try{ return await Promise.race([work, new Promise(r => setTimeout(() => r(null), 25000))]); }
+    catch(e){ return null; }
+    finally{ try{ if(doc) doc.destroy(); }catch(e){} }
+  });
+  thumbCache.set(key, pr); return pr;
+}
+/* Vidéos intégrées (clic pour lire) */
+function videoInfo(u){
+  let x; try{ x = new URL(u); }catch(e){ return null; }
+  const h = x.hostname.replace(/^(www|m)\./, ''), p = x.pathname;
+  const secs = v => {
+    if(!v) return 0; if(/^\d+$/.test(v)) return +v;
+    const r = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(v);
+    return r ? (+(r[1] || 0)) * 3600 + (+(r[2] || 0)) * 60 + (+(r[3] || 0)) : 0;
+  };
+  let id = null, m;
+  if(h === 'youtu.be'){ if((m = /^\/([\w-]{11})/.exec(p))) id = m[1]; }
+  else if(/(^|\.)youtube(-nocookie)?\.com$/.test(h)){
+    if(p === '/watch'){ const v = x.searchParams.get('v'); if(v && /^[\w-]{11}$/.test(v)) id = v; }
+    else if((m = /^\/(?:embed|shorts|live|v)\/([\w-]{11})/.exec(p))) id = m[1];
+  }
+  if(id){
+    const st = secs(x.searchParams.get('t') || x.searchParams.get('start'));
+    return {prov: 'YouTube', embed: 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0' + (st ? '&start=' + st : ''), thumb: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'};
+  }
+  if(h === 'vimeo.com' && (m = /^\/(?:[\w-]+\/)*(\d{5,})/.exec(p))){
+    const hh = x.searchParams.get('h');
+    return {prov: 'Vimeo', embed: 'https://player.vimeo.com/video/' + m[1] + '?autoplay=1' + (hh && /^\w+$/.test(hh) ? '&h=' + hh : ''), thumb: ''};
+  }
+  if((h === 'dailymotion.com' && (m = /^\/(?:embed\/)?video\/([a-z0-9]+)/i.exec(p))) || (h === 'dai.ly' && (m = /^\/([a-z0-9]+)/i.exec(p)))){
+    return {prov: 'Dailymotion', embed: 'https://www.dailymotion.com/embed/video/' + m[1] + '?autoplay=1', thumb: 'https://www.dailymotion.com/thumbnail/video/' + m[1]};
+  }
+  return null;
+}
+/* Pièces jointes Grist : jeton court (lecture/écriture), métadonnées, ouverture, envoi */
+const IMG_RE = /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i;
+const attMeta = new Map();
+const tokens = {r: null, w: null};
+function attIds(v){ return Array.isArray(v) ? (v[0] === 'L' ? v.slice(1) : v).map(Number).filter(n => n > 0) : []; }
+function fmtSize(n){ return n < 1024 ? n + ' o' : (n < 1048576 ? Math.round(n / 1024) + ' Ko' : (n / 1048576).toFixed(1) + ' Mo'); }
+async function attToken(write){
+  const k = write ? 'w' : 'r', c = tokens[k];
+  if(c && c.exp > Date.now()) return c;
+  const r = await grist.docApi.getAccessToken({readOnly: !write});
+  const n = {token: r.token, baseUrl: String(r.baseUrl).replace(/\/$/, ''), exp: Date.now() + Math.max(20000, (r.ttlMs || 120000) - 30000)};
+  tokens[k] = n; return n;
+}
+const attUrl = (t, id) => t.baseUrl + '/attachments/' + id + '/download?auth=' + encodeURIComponent(t.token);
+async function attInfo(id){
+  if(attMeta.has(id)) return attMeta.get(id);
+  const m = {name: 'Fichier ' + id, size: 0, img: false, ok: false};
+  try{
+    const t = await attToken(false);
+    const r = await fetch(t.baseUrl + '/attachments/' + id + '?auth=' + encodeURIComponent(t.token));
+    if(r.ok){ const j = await r.json(); if(j && j.fileName){ m.name = j.fileName; m.size = j.fileSize || 0; m.ok = true; } }
+  }catch(e){}
+  m.img = IMG_RE.test(m.name);
+  if(m.ok) attMeta.set(id, m);
+  return m;
+}
+function setCover(media, src, pdf){
+  if(!media || !media.isConnected || media.querySelector('img.cover')) return;
+  media.classList.remove('ph');
+  const ic = media.querySelector('.ph-i'); if(ic) ic.remove();
+  media.insertAdjacentHTML('afterbegin', `<img class="cover${pdf ? ' pdfc' : ''}" src="${esc(src)}" alt="" draggable="false">`);
+  const im = media.querySelector('img.cover'); im.addEventListener('error', () => imgGone(im));
+}
+function setTab(media, label){
+  if(media && label && !media.querySelector('.tab')) media.insertAdjacentHTML('beforeend', `<span class="tab"><span>${esc(label)}</span></span>`);
+}
+async function hydrateAtt(root){
+  const jobs = [];
+  root.querySelectorAll('a.media[data-pdf]').forEach(a => {
+    const u = a.dataset.pdf; a.removeAttribute('data-pdf');
+    jobs.push(pdfThumb('url:' + u, u).then(d => { if(d) setCover(a, d, true); }));
+  });
+  root.querySelectorAll('.files[data-ids]').forEach(n => jobs.push((async () => {
+    const ids = n.dataset.ids.split(',').map(Number).filter(Boolean);
+    const infos = await Promise.all(ids.map(attInfo));
+    if(!n.isConnected) return;
+    n.innerHTML = ids.map((id, i) => `<button type="button" class="fchip" data-attopen="${id}" title="Ouvrir">${ICON.paperclip}<span>${esc(infos[i].name)}</span>${infos[i].size ? `<i>${fmtSize(infos[i].size)}</i>` : ''}</button>`).join('');
+    const card = n.closest('.card'), media = card && card.querySelector('.media');
+    if(!media || media.dataset.embed || media.querySelector('img.cover')) return;   /* couverture déjà fournie */
+    const k = infos.findIndex(m => m.img), pk = infos.findIndex(m => extOf(m.name) === 'pdf');
+    setTab(media, kindLabel(infos[k >= 0 ? k : (pk >= 0 ? pk : 0)].name) || 'FICHIER');
+    if(k >= 0){ const t = await attToken(false); setCover(media, attUrl(t, ids[k]), false); }
+    else if(pk >= 0){ const t = await attToken(false); const d = await pdfThumb('att:' + ids[pk], attUrl(t, ids[pk])); if(d) setCover(media, d, true); }
+  })().catch(() => {})));
+  await Promise.all(jobs);
+}
+function info(title, msg){
+  const m = openModal(`<h2>${esc(title)}</h2><p>${esc(msg)}</p><div class="mfoot"><button class="btn pri" data-x="no">OK</button></div>`);
+  m.el.addEventListener('click', e => { if(e.target.closest('[data-x]')) m.close(); });
+}
+async function openAtt(id){
+  const w = window.open('about:blank', '_blank');   /* ouvert tout de suite (geste utilisateur), adresse fournie ensuite */
+  try{
+    const t = await attToken(false), u = attUrl(t, id);
+    if(w) w.location.href = u; else info('Fenêtre bloquée', 'Autorisez les fenêtres surgissantes pour ouvrir le fichier.');
+  }catch(e){
+    if(w) w.close();
+    info('Ouverture impossible', String((e && e.message) || e));
+  }
+}
+async function uploadFiles(files){
+  const t = await attToken(true), out = [];
+  for(const f of files){
+    const fd = new FormData(); fd.append('upload', f, f.name);
+    const r = await fetch(t.baseUrl + '/attachments?auth=' + encodeURIComponent(t.token), {method: 'POST', body: fd, headers: {'X-Requested-With': 'XMLHttpRequest'}});
+    if(!r.ok){ let tx = ''; try{ tx = (await r.text()).slice(0, 140); }catch(e){} throw new Error('HTTP ' + r.status + (tx ? ' – ' + tx : '')); }
+    const j = await r.json(); const id = Number(Array.isArray(j) ? j[0] : j);
+    if(!(id > 0)) throw new Error('réponse inattendue du serveur');
+    out.push(id);
+  }
+  return out;
+}
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-attopen]');
+  if(o){ e.preventDefault(); openAtt(Number(o.dataset.attopen)); return; }
+  const m = e.target.closest('.media[data-embed]');
+  if(m && !m.querySelector('iframe')){
+    m.innerHTML = `<iframe src="${esc(m.dataset.embed)}" title="Vidéo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    m.classList.add('playing');
+  }
+});
+function imgGone(i){
+  const m = i.closest('.media'); i.remove(); if(!m) return;
+  if(m.dataset.embed) return;
+  m.classList.add('ph');
+  m.insertAdjacentHTML('afterbegin', `<span class="ph-i">${m.tagName === 'A' ? ICON.link : ICON.image}</span>`);
+}
+function imgFallback(root){
+  root.querySelectorAll('img.cover').forEach(i => i.addEventListener('error', () => imgGone(i)));
+}
+function cardHTML(c, o = {}){
+  const col = colorOf(c.Couleur), img = safeUrl(c.Image), lnk = safeUrl(c.Lien);
+  const st = `background:${col.bg};border-top-color:${col.ac};` + (o.wall ? `left:${o.wall.x}px;top:${o.wall.y}px;` + (c.Epingle ? 'z-index:2;' : '') : '');
+  let media = '';
+  const vid = lnk ? videoInfo(lnk) : null, fids = attIds(c.Fichiers);
+  if(vid){
+    const th = img || vid.thumb;
+    media = `<div class="media vid" data-embed="${esc(vid.embed)}" role="button" title="Lire la vidéo">${th ? `<img class="cover" src="${esc(th)}" alt="" draggable="false">` : ''}<span class="playbtn">${ICON.play}</span><span class="tab"><span>${esc(vid.prov)}</span></span></div>`;
+  } else if(img || lnk || fids.length){
+    const label = lnk ? linkLabel(lnk) : (img ? 'IMAGE' : '');
+    const inner = (img ? `<img class="cover" src="${esc(img)}" alt="" loading="lazy" draggable="false">` : `<span class="ph-i">${lnk ? ICON.link : ICON.paperclip}</span>`)
+      + (label ? `<span class="tab"><span>${esc(label)}</span></span>` : '');
+    media = lnk
+      ? `<a class="media ${img ? '' : 'ph'}" ${!img && pathExt(lnk) === 'pdf' ? `data-pdf="${esc(lnk)}"` : ''} href="${esc(lnk)}" target="_blank" rel="noopener noreferrer" draggable="false">${inner}</a>`
+      : `<div class="media ${img ? '' : 'ph'}">${inner}</div>`;
+  }
+  return `<article class="card ${media ? 'hasmedia' : ''} ${col.dk ? 'dk' : ''}" data-id="${c.id}" style="${st}">
+    ${media}
+    <div class="card-body">
+      ${c.Epingle ? `<span class="badge pin">${ICON.pin} Épinglée</span>` : ''}
+      ${c.Prive && !o.pub ? `<span class="badge">${ICON.lock} Privée</span>` : ''}
+      ${c.Titre ? `<h3>${esc(c.Titre)}</h3>` : ''}
+      ${c.Contenu ? `<div class="rich">${sanitize(c.Contenu)}</div>` : ''}
+      ${tagsOf(c).length ? `<div class="tags">${tagsOf(c).map(t => o.actions
+        ? `<button class="tag ${fTags.has(norm(t)) ? 'on' : ''}" data-act="ftag" data-tag="${esc(norm(t))}" title="Filtrer par cette étiquette">#${esc(t)}</button>`
+        : `<span class="tag">#${esc(t)}</span>`).join('')}</div>` : ''}
+      ${fids.length ? `<div class="files" data-ids="${fids.join(',')}"></div>` : ''}
+    </div>
+    ${o.grip ? `<span class="grip" title="Déplacer">${ICON.grip}</span>` : ''}
+    ${o.actions ? `<button class="kebab" data-act="menu" data-id="${c.id}" title="Actions">${ICON.dots}</button>` : ''}
+  </article>`;
+}
+let popFor = null;
+function closePop(){ document.querySelectorAll('.pop').forEach(p => p.remove()); popFor = null; }
+function openMenu(btn, id){
+  const same = popFor === id; closePop(); if(same) return;
+  const c = caps.find(x => x.id === id); if(!c) return;
+  const pop = document.createElement('div'); pop.className = 'pop';
+  pop.innerHTML = `<button data-act="pincap" data-id="${id}">${ICON.pin} ${c.Epingle ? 'Désépingler' : 'Épingler en haut'}</button>
+    <button data-act="editcap" data-id="${id}">${ICON.edit} Modifier</button>
+    <button data-act="dupcap" data-id="${id}">${ICON.copy} Dupliquer</button>
+    <button data-act="archcap" data-id="${id}">${ICON.archive} Archiver</button>`;
+  document.body.appendChild(pop);
+  const r = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(innerWidth - pw - 8, r.right - pw)) + 'px';
+  pop.style.top = (r.bottom + 6 + ph > innerHeight ? Math.max(8, r.top - ph - 6) : r.bottom + 6) + 'px';
+  popFor = id;
+  const w = $('.board-wrap'); if(w) w.addEventListener('scroll', closePop, {once: true});
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closePop(); });
+function fitWall(el){
+  let b = 0, r = 0;
+  el.querySelectorAll('.card').forEach(c => { b = Math.max(b, c.offsetTop + c.offsetHeight); r = Math.max(r, c.offsetLeft + c.offsetWidth); });
+  el.style.height = (b + 60) + 'px';
+  el.style.minWidth = (r + 40) + 'px';
+}
+function renderCols(el, pad, o){
+  const {cl, out} = colLists(pad.id, o.pub, o.filt);
+  el.className = 'board colonnes';
+  el.style.height = ''; el.style.minWidth = '';
+  if(!cl.length){
+    el.innerHTML = `<div class="empty"><div>Aucune colonne.</div>${o.actions ? `<button class="btn pri" data-act="newcol">${ICON.plus} Colonne</button>` : ''}</div>`;
+    return;
+  }
+  el.innerHTML = `<div class="cols-wrap">${cl.map((c, i) => `
+    <section class="col" data-col="${c.id}">
+      <header class="col-h">
+        <h2 class="col-t">${esc(c.Titre || 'Sans titre')}</h2>
+        <span class="cnt">${out.get(c.id).length}</span>
+        ${o.actions ? `<div class="col-actions">
+          <button class="ib" data-act="colleft" data-id="${c.id}" ${i === 0 ? 'disabled' : ''} title="Déplacer à gauche">${ICON.left}</button>
+          <button class="ib" data-act="colright" data-id="${c.id}" ${i === cl.length - 1 ? 'disabled' : ''} title="Déplacer à droite">${ICON.right}</button>
+          <button class="ib" data-act="rencol" data-id="${c.id}" title="Renommer">${ICON.edit}</button>
+          <button class="ib" data-act="delcol" data-id="${c.id}" title="Supprimer la colonne">${ICON.trash}</button>
+        </div>` : ''}
+      </header>
+      <div class="col-body" data-col="${c.id}">${out.get(c.id).map(k => cardHTML(k, {actions: o.actions, pub: o.pub, grip: o.actions})).join('')}</div>
+      ${o.actions ? `<button class="btn col-add" data-act="addcapcol" data-id="${c.id}">${ICON.plus} Capsule</button>` : ''}
+    </section>`).join('')}
+    ${o.actions ? `<button class="btn col-new" data-act="newcol">${ICON.plus} Colonne</button>` : ''}
+  </div>`;
+  imgFallback(el);
+  hydrateAtt(el);
+  if(o.actions) initDrag(el);
+}
+function renderBoard(el, list, mode, o = {}){
+  if(el._ro){ el._ro.disconnect(); el._ro = null; }
+  if(mode === 'colonnes'){ renderCols(el, o.pad, o); return; }
+  el.className = 'board ' + mode;
+  el.innerHTML = list.map(c => cardHTML(c, {
+    actions: o.actions, pub: o.pub,
+    wall: mode === 'mur' ? {x: c.X || 0, y: c.Y || 0} : null
+  })).join('');
+  imgFallback(el);
+  hydrateAtt(el);
+  if(mode === 'mur'){
+    fitWall(el);
+    el._ro = new ResizeObserver(() => fitWall(el));
+    el.querySelectorAll('.card').forEach(c => el._ro.observe(c));
+  } else { el.style.height = ''; el.style.minWidth = ''; }
+}
+function setupHTML(){
+  return `<div class="setup">
+    <h2>Configuration requise</h2>
+    <p>Les tables <code>Pads</code>, <code>Colonnes</code> et <code>Capsules</code> sont introuvables ou incomplètes dans ce document.</p>
+    <p><b>Pads</b></p>
+    <table><tr><th>Colonne</th><th>Type</th></tr>
+      <tr><td>Titre</td><td>Texte</td></tr><tr><td>Mode</td><td>Texte (« mur », « flux » ou « colonnes »)</td></tr>
+      <tr><td>Description</td><td>Texte</td></tr><tr><td>Fond</td><td>Texte</td></tr><tr><td>FondImage</td><td>Texte</td></tr><tr><td>Police</td><td>Texte</td></tr><tr><td>Motif</td><td>Texte</td></tr></table>
+    <p><b>Colonnes</b></p>
+    <table><tr><th>Colonne</th><th>Type</th></tr>
+      <tr><td>Pad</td><td>Référence → Pads</td></tr><tr><td>Titre</td><td>Texte</td></tr><tr><td>Ordre</td><td>Entier</td></tr></table>
+    <p><b>Capsules</b></p>
+    <table><tr><th>Colonne</th><th>Type</th></tr>
+      <tr><td>Pad</td><td>Référence → Pads</td></tr><tr><td>Colonne</td><td>Référence → Colonnes</td></tr><tr><td>Ordre</td><td>Entier</td></tr>
+      <tr><td>Titre</td><td>Texte</td></tr>
+      <tr><td>Contenu</td><td>Texte (HTML)</td></tr><tr><td>Couleur</td><td>Texte</td></tr>
+      <tr><td>Image</td><td>Texte</td></tr><tr><td>Lien</td><td>Texte</td></tr>
+      <tr><td>Prive</td><td>Bascule (Oui/Non)</td></tr><tr><td>Epingle</td><td>Bascule (Oui/Non)</td></tr><tr><td>Archive</td><td>Bascule (Oui/Non)</td></tr><tr><td>Etiquettes</td><td>Texte</td></tr><tr><td>Fichiers</td><td>Pièces jointes</td></tr><tr><td>X</td><td>Entier</td></tr><tr><td>Y</td><td>Entier</td></tr></table>
+    <button class="btn pri" data-act="createtables">Créer les tables automatiquement</button>
+    <p class="hint">Détail technique : ${esc(errMsg)}</p>
+  </div>`;
+}
+function filterBarHTML(pad){
+  const tags = padTags(pad.id);
+  fTags.forEach(k => { if(!tags.some(t => t.k === k)) fTags.delete(k); });
+  return `<div class="filterbar">
+    <div class="search">${ICON.search}<input id="f-q" type="search" placeholder="Rechercher dans le pad…" autocomplete="off" value="${esc(fText)}">
+      <button class="ib" data-act="fqclear" title="Effacer la recherche" style="display:${fText ? 'inline-flex' : 'none'}">${ICON.close}</button></div>
+    <div class="tagfilters">${tags.map(t => `<button class="chip ${fTags.has(t.k) ? 'on' : ''}" data-act="ftag" data-tag="${esc(t.k)}" title="Filtrer par cette étiquette">#${esc(t.t)} <i>${t.n}</i></button>`).join('')}</div>
+    <span class="fcount" id="f-count"></span>
+    <button class="btn" id="f-clear" data-act="fclear" style="display:none">${ICON.close} Effacer le filtre</button>
+  </div>`;
+}
+function updateFilterUi(){
+  const pad = pads.find(p => p.id === cur); if(!pad) return;
+  document.querySelectorAll('.chip[data-tag]').forEach(c => c.classList.toggle('on', fTags.has(c.dataset.tag)));
+  const all = padCaps(pad.id), on = filterOn(), n = on ? all.filter(capMatches).length : all.length;
+  const fc = $('#f-count'); if(fc) fc.textContent = on ? n + ' / ' + all.length + ' capsule' + (all.length > 1 ? 's' : '') : '';
+  const cl = $('#f-clear'); if(cl) cl.style.display = on ? '' : 'none';
+  const qb = document.querySelector('.search .ib');
+  if(qb) qb.style.display = fText ? 'inline-flex' : 'none';
+}
+function drawBoard(pad, st, sl){
+  const mode = modeOf(pad), f = filterOn();
+  let lst = padCaps(pad.id);
+  if(f) lst = lst.filter(capMatches);
+  const board = $('#board');
+  renderBoard(board, mode === 'flux' ? pinFirst(lst) : lst, mode, {actions: true, pad, filt: f});
+  if(f && !lst.length && mode !== 'colonnes')
+    board.innerHTML = `<div class="empty" style="height:260px"><div>Aucune capsule ne correspond.</div><button class="btn" data-act="fclear">Effacer le filtre</button></div>`;
+  const w = $('.board-wrap'); applyTheme(w, pad);
+  zoom = loadZoom(pad.id); applyZoom({wrap: w, zoomer: $('#zoomer'), board}); updZoomUi();
+  w.scrollTop = st; w.scrollLeft = sl;
+}
+function refreshFilter(){
+  const pad = pads.find(p => p.id === cur); if(!pad || !$('#board')) return;
+  drawBoard(pad, 0, 0); updateFilterUi();
+}
+function render(){
+  const app = $('#app');
+  if(!ready){ app.innerHTML = '<div class="empty">Chargement…</div>'; return; }
+  if(missing){ app.innerHTML = setupHTML(); return; }
+  if(PRES){ presOn = true; presKiosk = true; $('#app').innerHTML = ''; renderPres(); return; }
+  if(KIOSK){ renderKiosk(); return; }
+  const prev = $('.board-wrap'); const st = prev ? prev.scrollTop : 0, sl = prev ? prev.scrollLeft : 0;
+  const pad = pads.find(p => p.id === cur);
+  const side = `<aside class="side">
+    <div class="side-h">Mes pads</div>
+    <button class="btn pri" data-act="newpad">${ICON.plus} Nouveau pad</button>
+    <ul class="pad-list">${pads.map(p => `
+      <li class="pad-item ${p.id === cur ? 'on' : ''}" data-act="selpad" data-id="${p.id}">
+        <span class="pt">${esc(p.Titre || 'Sans titre')}</span>
+        <span class="cnt">${caps.filter(c => Number(c.Pad) === p.id && !c.Archive).length}</span>
+        <button class="ib" data-act="renpad" data-id="${p.id}" title="Renommer">${ICON.edit}</button>
+        <button class="ib" data-act="delpad" data-id="${p.id}" title="Supprimer">${ICON.trash}</button>
+      </li>`).join('')}</ul></aside>`;
+  let mainHTML;
+  if(!pad){
+    mainHTML = `<div class="empty"><div>Aucun pad sélectionné.</div><button class="btn pri" data-act="newpad">${ICON.plus} Créer un pad</button></div>`;
+  } else {
+    const mode = modeOf(pad);
+    const nArch = caps.filter(c => Number(c.Pad) === pad.id && c.Archive).length;
+    mainHTML = `<div class="main-h">
+      <div class="pad-head" style="font-family:${fontOf(pad)}">
+        <h1>${esc(pad.Titre || 'Sans titre')}</h1>
+        ${pad.Description ? `<p class="pad-desc">${esc(pad.Description)}</p>` : ''}
+      </div>
+      <div class="seg">
+        <button class="${mode === 'mur' ? 'on' : ''}" data-act="mode" data-mode="mur">Mur</button>
+        <button class="${mode === 'flux' ? 'on' : ''}" data-act="mode" data-mode="flux">Flux</button>
+        <button class="${mode === 'colonnes' ? 'on' : ''}" data-act="mode" data-mode="colonnes">Colonnes</button>
+      </div>
+      ${mode !== 'colonnes' ? `<button class="btn" data-act="arrange">${ICON.grid} Agencer</button>` : ''}
+      <button class="btn" data-act="padset">${ICON.sliders} Personnaliser</button>
+      <button class="btn" data-act="archives">${ICON.archive} Archives${nArch ? ' (' + nArch + ')' : ''}</button>
+      <button class="btn" data-act="share">${ICON.link} Lien</button>
+      <button class="btn" data-act="export">${ICON.download} Exporter</button>
+      <button class="btn" data-act="present">${ICON.play} Présenter</button>
+      <button class="btn" data-act="fs">${ICON.full} Plein écran</button>
+      <button class="btn pri" data-act="addcap">${ICON.plus} Capsule</button>
+    </div>
+    ${filterBarHTML(pad)}
+    <div class="board-area"><div class="board-wrap"><div id="zoomer" class="zoomer"><div id="board"></div></div></div>${zoomHTML()}</div>`;
+  }
+  const ae = document.activeElement, keep = ae && ae.id === 'f-q' ? [ae.selectionStart, ae.selectionEnd] : null;
+  app.innerHTML = `<div class="layout">${side}<main class="main">${mainHTML}</main></div>`;
+  if(pad){
+    drawBoard(pad, st, sl); updateFilterUi();
+    if(keep){ const q = $('#f-q'); if(q){ q.focus(); try{ q.setSelectionRange(keep[0], keep[1]); }catch(e){} } }
+  }
+  if(presOn) renderPres();
+}
+
+/* ============ Modales ============ */
+function openModal(html, wide){
+  const ov = document.createElement('div'); ov.className = 'overlay';
+  ov.innerHTML = `<div class="modal ${wide ? 'wide' : ''}">${html}</div>`;
+  $('#modalRoot').appendChild(ov);
+  return { el: ov.firstElementChild, close: () => ov.remove() };
+}
+function askText(title, label, value, okLabel){
+  return new Promise(res => {
+    const m = openModal(`<h2>${esc(title)}</h2><label class="lbl">${esc(label)}</label>
+      <input class="inp" id="mi" value="${esc(value || '')}">
+      <div class="mfoot"><button class="btn" data-x="no">Annuler</button><button class="btn pri" data-x="ok">${esc(okLabel || 'Valider')}</button></div>`);
+    const inp = m.el.querySelector('#mi'); inp.focus(); inp.select();
+    const done = v => { m.close(); res(v); };
+    m.el.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if(b) done(b.dataset.x === 'ok' ? inp.value.trim() : null); });
+    inp.addEventListener('keydown', e => { if(e.key === 'Enter') done(inp.value.trim()); if(e.key === 'Escape') done(null); });
+  });
+}
+function confirmBox(title, message, okLabel){
+  return new Promise(res => {
+    const m = openModal(`<h2>${esc(title)}</h2><p>${esc(message)}</p>
+      <div class="mfoot"><button class="btn" data-x="no">Annuler</button><button class="btn danger" data-x="ok">${esc(okLabel || 'Supprimer')}</button></div>`);
+    m.el.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if(b){ m.close(); res(b.dataset.x === 'ok'); } });
+  });
+}
+
+/* ============ Pads ============ */
+async function newPad(){
+  const t = await askText('Nouveau pad', 'Nom du pad', '', 'Créer');
+  if(!t) return;
+  const r = await act([['AddRecord', 'Pads', null, {Titre: t, Mode: 'mur'}]]);
+  const id = r && r.retValues && r.retValues[0];
+  if(id) selectPad(id);
+}
+async function renamePad(id){
+  const p = pads.find(x => x.id === id); if(!p) return;
+  const t = await askText('Renommer le pad', 'Nom du pad', p.Titre, 'Enregistrer');
+  if(t) await act([['UpdateRecord', 'Pads', id, {Titre: t}]]);
+}
+async function deletePad(id){
+  const p = pads.find(x => x.id === id); if(!p) return;
+  const ids = caps.filter(c => Number(c.Pad) === id).map(c => c.id);
+  const colIds = cols.filter(c => Number(c.Pad) === id).map(c => c.id);
+  const ok = await confirmBox('Supprimer le pad', `« ${p.Titre || 'Sans titre'} » et ses ${ids.length} capsule(s) seront supprimés définitivement.`);
+  if(!ok) return;
+  const a = [];
+  if(ids.length) a.push(['BulkRemoveRecord', 'Capsules', ids]);
+  if(colIds.length) a.push(['BulkRemoveRecord', 'Colonnes', colIds]);
+  a.push(['RemoveRecord', 'Pads', id]);
+  await act(a);
+}
+async function setMode(m){
+  const pad = pads.find(p => p.id === cur); if(!pad || modeOf(pad) === m) return;
+  const a = [['UpdateRecord', 'Pads', cur, {Mode: m}]];
+  if(m === 'colonnes' && !colsOf(cur).length){
+    // Première utilisation : une colonne par défaut qui reçoit les capsules existantes
+    const r = await grist.docApi.applyUserActions([['AddRecord', 'Colonnes', null, {Pad: cur, Titre: 'Colonne 1', Ordre: 1}]]);
+    const cid = r.retValues[0];
+    const oa = orderAction(cid, padCaps(cur).map(c => c.id));
+    if(oa) a.push(oa);
+  }
+  await act(a);
+}
+
+/* ============ Colonnes ============ */
+async function newCol(){
+  const t = await askText('Nouvelle colonne', 'Titre de la colonne', '', 'Créer');
+  if(!t) return;
+  const cl = colsOf(cur);
+  await act([['AddRecord', 'Colonnes', null, {Pad: cur, Titre: t, Ordre: Math.max(0, ...cl.map(c => c.Ordre || 0)) + 1}]]);
+}
+async function renameCol(id){
+  const c = cols.find(x => x.id === id); if(!c) return;
+  const t = await askText('Renommer la colonne', 'Titre de la colonne', c.Titre, 'Enregistrer');
+  if(t) await act([['UpdateRecord', 'Colonnes', id, {Titre: t}]]);
+}
+async function deleteCol(id){
+  const c = cols.find(x => x.id === id); if(!c) return;
+  const direct = caps.filter(k => Number(k.Colonne) === id).map(k => k.id);
+  const ok = await confirmBox('Supprimer la colonne', `« ${c.Titre || 'Sans titre'} » et ses ${direct.length} capsule(s) seront supprimées définitivement.`);
+  if(!ok) return;
+  const a = [];
+  if(direct.length) a.push(['BulkRemoveRecord', 'Capsules', direct]);
+  a.push(['RemoveRecord', 'Colonnes', id]);
+  await act(a);
+}
+async function moveCol(id, d){
+  const cl = colsOf(cur), i = cl.findIndex(c => c.id === id), j = i + d;
+  if(i < 0 || j < 0 || j >= cl.length) return;
+  const ids = cl.map(c => c.id);
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  await act([['BulkUpdateRecord', 'Colonnes', ids, {Ordre: ids.map((_, k) => k + 1)}]]);
+}
+async function dropCapsule(id, src, dst, beforeId){
+  const moving = caps.find(c => c.id === id); if(!moving) return;
+  const {out} = colLists(cur, false, false);
+  const srcList = (out.get(src) || []).filter(c => c.id !== id);
+  const dstList = src === dst ? srcList.slice() : (out.get(dst) || []).slice();
+  let at = beforeId ? dstList.findIndex(c => c.id === beforeId) : -1;
+  if(at < 0) at = dstList.length;
+  dstList.splice(at, 0, moving);
+  const a = [];
+  if(src !== dst){ const s = orderAction(src, srcList.map(c => c.id)); if(s) a.push(s); }
+  const d = orderAction(dst, dstList.map(c => c.id)); if(d) a.push(d);
+  if(a.length) await act(a);
+}
+/* Glisser-déposer (souris : toute la carte ; tactile : poignée en bas à droite) */
+function initDrag(board){
+  if(board._dragInit) return;   /* le même élément est redessiné à chaque filtre : un seul écouteur */
+  board._dragInit = true;
+  board.addEventListener('pointerdown', e => {
+    if(e.button !== 0) return;
+    const card = e.target.closest('.card'); if(!card) return;
+    if(e.target.closest('button')) return;
+    if(e.pointerType !== 'mouse' && !e.target.closest('.grip')) return;
+    const id = Number(card.dataset.id), srcCol = Number(card.closest('.col-body').dataset.col);
+    const sx = e.clientX, sy = e.clientY, wrap = $('.board-wrap');
+    let drag = null;
+    const mv = ev => {
+      if(!drag){
+        if(Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+        const r = card.getBoundingClientRect();
+        const ghost = card.cloneNode(true);
+        ghost.classList.add('ghost');
+        ghost.style.width = (r.width / zoom) + 'px';
+        ghost.style.transformOrigin = '0 0';
+        ghost.style.transform = 'scale(' + zoom + ') rotate(2deg)';
+        document.body.appendChild(ghost);
+        card.classList.add('dragging');
+        document.body.classList.add('dragging-now');
+        try{ window.getSelection().removeAllRanges(); }catch(x){}
+        const ind = document.createElement('div'); ind.className = 'drop-ind';
+        drag = {ghost, ind, ox: sx - r.left, oy: sy - r.top, col: srcCol, before: null};
+      }
+      drag.ghost.style.left = (ev.clientX - drag.ox) + 'px';
+      drag.ghost.style.top = (ev.clientY - drag.oy) + 'px';
+      const wr = wrap.getBoundingClientRect();
+      if(ev.clientX > wr.right - 50) wrap.scrollLeft += 18; else if(ev.clientX < wr.left + 50) wrap.scrollLeft -= 18;
+      if(ev.clientY > wr.bottom - 50) wrap.scrollTop += 18; else if(ev.clientY < wr.top + 50) wrap.scrollTop -= 18;
+      let best = null, bd = Infinity;
+      board.querySelectorAll('.col-body').forEach(b => {
+        const r = b.closest('.col').getBoundingClientRect();
+        const d = ev.clientX < r.left ? r.left - ev.clientX : (ev.clientX > r.right ? ev.clientX - r.right : 0);
+        if(d < bd){ bd = d; best = b; }
+      });
+      if(!best) return;
+      const list = Array.from(best.querySelectorAll('.card:not(.dragging)'));
+      let idx = list.length;
+      for(let i = 0; i < list.length; i++){
+        const r = list[i].getBoundingClientRect();
+        if(ev.clientY < r.top + r.height / 2){ idx = i; break; }
+      }
+      drag.col = Number(best.dataset.col); drag.before = list[idx] ? Number(list[idx].dataset.id) : null;
+      if(list[idx]) best.insertBefore(drag.ind, list[idx]); else best.appendChild(drag.ind);
+    };
+    const end = async (drop) => {
+      document.removeEventListener('pointermove', mv);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onCancel);
+      if(!drag) return;
+      drag.ghost.remove(); drag.ind.remove();
+      card.classList.remove('dragging');
+      document.body.classList.remove('dragging-now');
+      if(drop) await dropCapsule(id, srcCol, drag.col, drag.before);
+    };
+    const onUp = () => end(true), onCancel = () => end(false);
+    document.addEventListener('pointermove', mv);
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onCancel);
+  });
+}
+
+/* ============ Capsules ============ */
+function nextPos(){
+  const pad = pads.find(p => p.id === cur);
+  const list = padCaps(cur);
+  if(!list.length) return {x: CELL, y: CELL};
+  if(modeOf(pad) === 'mur'){
+    let b = 0;
+    document.querySelectorAll('#board .card').forEach(c => { b = Math.max(b, c.offsetTop + c.offsetHeight); });
+    return {x: CELL, y: snapUp(b + CELL)};
+  }
+  return {x: CELL, y: snapUp(Math.max(...list.map(c => c.Y || 0)) + CELL)};
+}
+function openCapsuleEditor(cap, colId){
+  const isNew = !cap;
+  const d = Object.assign({Titre:'', Contenu:'', Couleur:'blanc', Image:'', Lien:'', Prive:false}, cap || {});
+  let color = d.Couleur || 'blanc';
+  const m = openModal(`<h2>${isNew ? 'Nouvelle capsule' : 'Modifier la capsule'}</h2>
+    <label class="lbl">Couleur</label>
+    <div class="palette">${COLORS.map(c => `<button type="button" class="sw ${c.k === color ? 'on' : ''}" data-k="${c.k}" title="${c.n}" style="background:${c.bg};border-color:${c.ac}"></button>`).join('')}</div>
+    <label class="lbl">Titre</label><input class="inp" id="f-titre" value="${esc(d.Titre)}">
+    <label class="lbl">Texte</label>
+    <div class="tb">
+      <button type="button" data-cmd="bold" title="Gras"><b>G</b></button>
+      <button type="button" data-cmd="italic" title="Italique"><i>I</i></button>
+      <button type="button" data-cmd="underline" title="Souligné"><u>S</u></button>
+      <button type="button" data-cmd="strikeThrough" title="Barré"><s>B</s></button>
+      <button type="button" data-cmd="insertUnorderedList" title="Liste à puces">•≡</button>
+      <button type="button" data-cmd="insertOrderedList" title="Liste numérotée">1.</button>
+      <button type="button" data-cmd="removeFormat" title="Effacer la mise en forme">⌫</button>
+    </div>
+    <div class="ed" id="f-ed" contenteditable="true"></div>
+    <label class="lbl">Étiquettes</label>
+    <div class="tagbox" id="f-tagbox"><span id="f-chips" style="display:contents"></span><input class="tagin" id="f-tagin" placeholder="Ajouter… (Entrée ou virgule)" autocomplete="off"></div>
+    <div class="sugg" id="f-sugg"></div>
+    <label class="lbl">Fichiers joints (stockés dans Grist)</label>
+    <div class="filelist" id="f-files"></div>
+    <label class="btn" style="margin-top:8px;cursor:pointer">${ICON.plus} Ajouter des fichiers<input type="file" id="f-up" multiple hidden></label>
+    <div class="err" id="e-up"></div>
+    <label class="lbl">Lien vers une image (cover)</label><input class="inp" id="f-img" placeholder="https://…" value="${esc(d.Image)}">
+    <img class="thumb" id="f-thumb" alt="">
+    <div class="err" id="e-img"></div>
+    <label class="lbl">Lien (URL)</label><input class="inp" id="f-lnk" placeholder="https://…" value="${esc(d.Lien)}">
+    <div class="err" id="e-lnk"></div>
+    <label class="chk"><input type="checkbox" id="f-prv" ${d.Prive ? 'checked' : ''}> Capsule privée (masquée en plein écran)</label>
+    <div class="mfoot"><button class="btn" data-x="no">Annuler</button><button class="btn pri" data-x="ok">Enregistrer</button></div>`, true);
+  const el = m.el, ed = el.querySelector('#f-ed');
+  ed.innerHTML = sanitize(d.Contenu);
+  el.querySelectorAll('.tb button').forEach(b => b.addEventListener('mousedown', e => {
+    e.preventDefault(); ed.focus(); document.execCommand(b.dataset.cmd, false, null);
+  }));
+  ed.addEventListener('paste', e => {
+    e.preventDefault();
+    const t = (e.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, t);
+  });
+  el.querySelector('.palette').addEventListener('click', e => {
+    const b = e.target.closest('.sw'); if(!b) return;
+    color = b.dataset.k;
+    el.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b));
+  });
+  const thumb = el.querySelector('#f-thumb'), imgIn = el.querySelector('#f-img');
+  const upThumb = () => { const u = safeUrl(imgIn.value); if(u){ thumb.src = u; thumb.style.display = 'block'; } else thumb.style.display = 'none'; };
+  thumb.addEventListener('error', () => { thumb.style.display = 'none'; });
+  imgIn.addEventListener('change', upThumb); upThumb();
+  let tags = tagsOf(d);
+  const chipsEl = el.querySelector('#f-chips'), tin = el.querySelector('#f-tagin'), suggEl = el.querySelector('#f-sugg');
+  const known = padTags(cur);
+  const drawTags = () => {
+    chipsEl.innerHTML = tags.map((t, i) => `<span class="tag">#${esc(t)}<button type="button" data-rm="${i}" title="Retirer">×</button></span>`).join('');
+    const have = new Set(tags.map(norm));
+    suggEl.innerHTML = known.filter(k => !have.has(k.k)).slice(0, 14).map(k => `<button type="button" class="tag" data-add="${esc(k.t)}">+ ${esc(k.t)}</button>`).join('');
+  };
+  const addTag = raw => {
+    String(raw).split(',').forEach(x => {
+      const t = x.replace(/\s+/g, ' ').replace(/^#+/, '').trim();
+      if(t && !tags.some(y => norm(y) === norm(t))) tags.push(t);
+    });
+    drawTags();
+  };
+  drawTags();
+  tin.addEventListener('keydown', e => {
+    if(e.key === 'Enter' || e.key === ','){ e.preventDefault(); addTag(tin.value); tin.value = ''; }
+    else if(e.key === 'Backspace' && !tin.value && tags.length){ tags.pop(); drawTags(); }
+  });
+  el.querySelector('#f-tagbox').addEventListener('click', e => {
+    const r = e.target.closest('[data-rm]'); if(r){ tags.splice(Number(r.dataset.rm), 1); drawTags(); }
+    tin.focus();
+  });
+  suggEl.addEventListener('click', e => { const a = e.target.closest('[data-add]'); if(a) addTag(a.dataset.add); });
+  let fids = attIds(d.Fichiers);
+  const filesEl = el.querySelector('#f-files'), upErr = el.querySelector('#e-up'), upIn = el.querySelector('#f-up');
+  const drawFiles = () => {
+    filesEl.innerHTML = fids.map((id, i) => { const m = attMeta.get(id);
+      return `<span class="fchip">${ICON.paperclip}<span>${esc(m ? m.name : 'Fichier ' + id)}</span><button type="button" data-frm="${i}" title="Retirer">×</button></span>`; }).join('') || '<span class="hint">Aucun fichier.</span>';
+  };
+  drawFiles();
+  fids.forEach(id => { if(!attMeta.has(id)) attInfo(id).then(drawFiles); });
+  filesEl.addEventListener('click', e => { const r = e.target.closest('[data-frm]'); if(r){ fids.splice(Number(r.dataset.frm), 1); drawFiles(); } });
+  upIn.addEventListener('change', async () => {
+    const list = Array.from(upIn.files || []); upIn.value = ''; if(!list.length) return;
+    upErr.style.color = '#6B7280'; upErr.textContent = 'Envoi en cours…';
+    try{
+      const ids = await uploadFiles(list);
+      list.forEach((f, i) => attMeta.set(ids[i], {name: f.name, size: f.size, img: IMG_RE.test(f.name), ok: true}));
+      fids.push(...ids); drawFiles(); upErr.textContent = '';
+    }catch(err){
+      upErr.style.color = ''; upErr.textContent = 'Envoi impossible : ' + ((err && err.message) || err) + '. Cet envoi peut échouer si des règles d’accès restreignent le document ou si le fichier dépasse la taille autorisée.';
+    }
+  });
+  el.querySelector('#f-titre').focus();
+  el.addEventListener('click', async e => {
+    const b = e.target.closest('[data-x]'); if(!b) return;
+    if(b.dataset.x === 'no'){ m.close(); return; }
+    const img = imgIn.value.trim(), lnk = el.querySelector('#f-lnk').value.trim();
+    const iu = img ? safeUrl(img) : '', lu = lnk ? safeUrl(lnk) : '';
+    el.querySelector('#e-img').textContent = img && !iu ? 'URL invalide.' : '';
+    el.querySelector('#e-lnk').textContent = lnk && !lu ? 'URL invalide.' : '';
+    if((img && !iu) || (lnk && !lu)) return;
+    if(tin.value.trim()){ addTag(tin.value); tin.value = ''; }
+    const html = ed.innerText.trim() ? sanitize(ed.innerHTML) : '';
+    const data = {
+      Titre: el.querySelector('#f-titre').value.trim(), Contenu: html, Couleur: color,
+      Image: iu, Lien: lu, Prive: el.querySelector('#f-prv').checked, Etiquettes: tags.join(', '), Fichiers: fids.length ? ['L', ...fids] : null
+    };
+    m.close();
+    if(isNew){
+      const pad = pads.find(p => p.id === cur);
+      let extra;
+      if(modeOf(pad) === 'colonnes'){
+        const cl = colsOf(cur);
+        let cid = cl.find(c => c.id === colId) ? colId : (cl[0] ? cl[0].id : 0);
+        if(!cid){
+          const r = await grist.docApi.applyUserActions([['AddRecord', 'Colonnes', null, {Pad: cur, Titre: 'Colonne 1', Ordre: 1}]]);
+          cid = r.retValues[0];
+        }
+        const list = colLists(cur, false).out.get(cid) || [];
+        const ys = padCaps(cur).map(c => c.Y || 0);
+        extra = {Colonne: cid, Ordre: Math.max(0, ...list.map(c => c.Ordre || 0)) + 1,
+                 X: CELL, Y: ys.length ? snapUp(Math.max(...ys) + 220) : CELL};
+      } else {
+        const p = nextPos(); extra = {X: p.x, Y: p.y};
+      }
+      await act([['AddRecord', 'Capsules', null, Object.assign({Pad: cur}, extra, data)]]);
+    } else {
+      await act([['UpdateRecord', 'Capsules', cap.id, data]]);
+    }
+  });
+}
+async function duplicateCapsule(id){
+  const c = caps.find(x => x.id === id); if(!c) return;
+  const pad = pads.find(p => p.id === cur);
+  const fields = {
+    Pad: c.Pad, Titre: (c.Titre || '') + ' (copie)', Contenu: c.Contenu || '', Couleur: c.Couleur || 'blanc',
+    Image: c.Image || '', Lien: c.Lien || '', Prive: !!c.Prive, Etiquettes: c.Etiquettes || '', Fichiers: attIds(c.Fichiers).length ? ['L', ...attIds(c.Fichiers)] : null, X: c.X || 0
+  };
+  if(modeOf(pad) === 'colonnes'){
+    const {cl, out} = colLists(cur, false);
+    let cid = Number(c.Colonne); if(!out.has(cid)) cid = cl[0] ? cl[0].id : 0;
+    if(cid){
+      const r = await grist.docApi.applyUserActions([['AddRecord', 'Capsules', null, Object.assign({}, fields, {Y: c.Y || 0, Colonne: cid})]]);
+      const nid = r.retValues[0];
+      const ids = (out.get(cid) || []).map(k => k.id);
+      ids.splice(ids.indexOf(id) + 1, 0, nid);
+      await act([orderAction(cid, ids)]);
+      return;
+    }
+  }
+  const dom = document.querySelector(`#board .card[data-id="${id}"]`);
+  const y = modeOf(pad) === 'flux' ? (c.Y || 0) + 1 : snapUp((c.Y || 0) + (dom ? dom.offsetHeight : 200) + CELL);
+  await act([['AddRecord', 'Capsules', null, Object.assign({}, fields, {Y: y})]]);
+}
+async function deleteCapsule(id){
+  const c = caps.find(x => x.id === id); if(!c) return;
+  if(await confirmBox('Supprimer la capsule', `« ${c.Titre || 'Sans titre'} » sera supprimée définitivement.`))
+    await act([['RemoveRecord', 'Capsules', id]]);
+}
+
+/* ============ Epingler / archiver / personnaliser ============ */
+async function setFlag(id, k, v){
+  const c = caps.find(x => x.id === id); if(!c) return;
+  await act([['UpdateRecord', 'Capsules', id, {[k]: v === undefined ? !c[k] : v}]]);
+}
+function openArchives(){
+  const m = openModal('<div id="arch"></div>', true);
+  const box = m.el.querySelector('#arch');
+  const draw = () => {
+    const list = caps.filter(c => Number(c.Pad) === cur && c.Archive).sort(byPos);
+    box.innerHTML = `<h2>Archives</h2>` + (list.length
+      ? `<ul class="arch-list">${list.map(c => `<li class="arch-it">
+          <span class="dot" style="background:${colorOf(c.Couleur).ac}"></span>
+          <span class="arch-t">${esc(c.Titre || plain(c.Contenu) || 'Sans titre')}</span>
+          <button class="btn" data-r="${c.id}">Restaurer</button>
+          <button class="ib" data-d="${c.id}" title="Supprimer définitivement">${ICON.trash}</button></li>`).join('')}</ul>`
+      : '<p class="hint">Aucune capsule archivée.</p>')
+      + `<div class="mfoot"><button class="btn" data-x="no">Fermer</button></div>`;
+  };
+  draw();
+  m.el.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.x){ m.close(); return; }
+    if(b.dataset.r){ await setFlag(Number(b.dataset.r), 'Archive', false); draw(); }
+    if(b.dataset.d){ await deleteCapsule(Number(b.dataset.d)); draw(); }
+  });
+}
+function openPadSettings(){
+  const pad = pads.find(p => p.id === cur); if(!pad) return;
+  let fond = /^#[0-9a-f]{6}$/i.test(pad.Fond || '') ? pad.Fond : '';
+  let motif = PATTERNS[pad.Motif] ? pad.Motif : '';
+  const m = openModal(`<h2>Personnaliser le pad</h2>
+    <label class="lbl">Description</label>
+    <textarea class="inp" id="p-desc" rows="3">${esc(pad.Description || '')}</textarea>
+    <label class="lbl">Couleur de fond</label>
+    <div class="palette">${BGS.map(c => `<button type="button" class="sw ${c.v.toLowerCase() === fond.toLowerCase() ? 'on' : ''}" data-v="${c.v}" title="${c.n}" style="background:${c.v || '#FFFFFF'}"></button>`).join('')}</div>
+    <label class="lbl">Motif discret</label>
+    <div class="pats">${[''].concat(Object.keys(PATTERNS)).map(k => `<button type="button" class="pat ${k === motif ? 'on' : ''}" data-m="${k}" title="${k ? PATTERNS[k].n : 'Aucun motif'}" style="${patStyle(k)}${fond ? 'background-color:' + fond + ';' : ''}">${k ? '' : 'Aucun'}</button>`).join('')}</div>
+    <label class="lbl">Image de fond (URL, prioritaire sur couleur et motif)</label>
+    <input class="inp" id="p-img" placeholder="https://…" value="${esc(pad.FondImage || '')}">
+    <div class="err" id="p-eimg"></div>
+    <label class="lbl">Police</label>
+    <select class="inp" id="p-font">${Object.keys(FONTS).map(k => `<option value="${k}" ${k === (pad.Police || 'systeme') ? 'selected' : ''}>${FONTS[k].n}</option>`).join('')}</select>
+    <div class="mfoot"><button class="btn" data-x="reset">Réinitialiser</button><span class="sp"></span><button class="btn" data-x="no">Annuler</button><button class="btn pri" data-x="ok">Enregistrer</button></div>`);
+  const el = m.el;
+  el.querySelector('.palette').addEventListener('click', e => {
+    const b = e.target.closest('.sw'); if(!b) return;
+    fond = b.dataset.v;
+    el.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b));
+    el.querySelectorAll('.pat').forEach(x => x.style.backgroundColor = fond || '#FFFFFF');
+  });
+  el.querySelector('.pats').addEventListener('click', e => {
+    const b = e.target.closest('.pat'); if(!b) return;
+    motif = b.dataset.m;
+    el.querySelectorAll('.pat').forEach(x => x.classList.toggle('on', x === b));
+  });
+  el.addEventListener('click', async e => {
+    const b = e.target.closest('[data-x]'); if(!b) return;
+    if(b.dataset.x === 'no'){ m.close(); return; }
+    if(b.dataset.x === 'reset'){
+      m.close();
+      await act([['UpdateRecord', 'Pads', cur, {Description: '', Fond: '', FondImage: '', Police: '', Motif: ''}]]);
+      return;
+    }
+    const img = el.querySelector('#p-img').value.trim(), iu = img ? safeUrl(img) : '';
+    el.querySelector('#p-eimg').textContent = img && !iu ? 'URL invalide.' : '';
+    if(img && !iu) return;
+    const data = {
+      Description: el.querySelector('#p-desc').value.trim(), Fond: fond, Motif: motif, FondImage: iu,
+      Police: el.querySelector('#p-font').value
+    };
+    m.close();
+    await act([['UpdateRecord', 'Pads', cur, data]]);
+  });
+}
+
+/* ============ Zoom ============ */
+const ZSTEPS = [0.25, 0.33, 0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+const ZMIN = 0.25, ZMAX = 2;
+let zoom = 1;
+function zoomStore(){ try{ return JSON.parse(localStorage.getItem('padsZoom') || '{}') || {}; }catch(e){ return {}; } }
+function loadZoom(id){ const z = Number(zoomStore()[id]); return z >= ZMIN && z <= ZMAX ? z : 1; }
+function saveZoom(id, z){
+  try{ const o = zoomStore(); if(Math.abs(z - 1) < .005) delete o[id]; else o[id] = Math.round(z * 100) / 100; localStorage.setItem('padsZoom', JSON.stringify(o)); }catch(e){}
+}
+function zoomHTML(){
+  return `<div class="zoomctl">
+    <button data-z="out" title="Dézoomer (Ctrl + molette)">${ICON.minus}</button>
+    <button class="zl" data-z="reset" title="Revenir à 100 %"><span class="zlbl">100 %</span></button>
+    <button data-z="in" title="Zoomer (Ctrl + molette)">${ICON.plus}</button>
+    <button data-z="fit" title="Ajuster à la fenêtre">${ICON.full}</button></div>`;
+}
+function updZoomUi(){ document.querySelectorAll('.zlbl').forEach(l => { l.textContent = Math.round(zoom * 100) + ' %'; }); }
+function zctxs(){
+  const a = [];
+  const m = {wrap: $('.board-wrap'), zoomer: $('#zoomer'), board: $('#board')};
+  if(m.wrap && m.zoomer && m.board) a.push(m);
+  const f = {wrap: $('.fs-body'), zoomer: $('#fsZoomer'), board: $('#fsBoard')};
+  if(f.wrap && f.zoomer && f.board) a.push(f);
+  return a;
+}
+const FLUX_W = 640;
+/* Taille du contenu à zoom 1 (px), mesurée sur le rendu courant */
+function measure(c){
+  const b = c.board, br = b.getBoundingClientRect(), z = b._z || 1;
+  const flux = b.classList.contains('flux'), cols = b.classList.contains('colonnes');
+  let w = 0, h = 0;
+  b.querySelectorAll(cols ? '.col, .col-new' : '.card').forEach(el => {
+    const r = el.getBoundingClientRect();
+    w = Math.max(w, (r.right - br.left) / z); h = Math.max(h, (r.bottom - br.top) / z);
+  });
+  return {w: flux ? FLUX_W : (w ? w + (cols ? 18 : 40) : 0), h: h ? h + (cols ? 18 : (flux ? 24 : 60)) : 0};
+}
+function layoutZoom(c){
+  const b = c.board, z = zoom;
+  const {w, h} = measure(c);
+  const W = Math.max(c.wrap.clientWidth, Math.ceil(w * z)), H = Math.max(c.wrap.clientHeight, Math.ceil(h * z));
+  c.zoomer.style.width = W + 'px'; c.zoomer.style.height = H + 'px';
+  b.style.transformOrigin = '0 0';
+  b.style.transform = Math.abs(z - 1) < .001 ? '' : 'scale(' + z + ')';
+  if(b.classList.contains('flux')){
+    b.style.maxWidth = 'none'; b.style.width = FLUX_W + 'px';
+    b.style.marginLeft = Math.max(0, (W - FLUX_W * z) / 2) + 'px'; b.style.marginRight = '0';
+  } else {
+    b.style.maxWidth = ''; b.style.marginLeft = ''; b.style.marginRight = '';
+    b.style.width = (W / z) + 'px';
+  }
+  b.style.minHeight = (H / z) + 'px';
+  b._z = z;
+}
+function applyZoom(c){
+  const b = c.board;
+  if(b._zro){ b._zro.disconnect(); b._zro = null; }
+  layoutZoom(c);
+  let q = false;
+  b._zro = new ResizeObserver(() => { if(q) return; q = true; requestAnimationFrame(() => { q = false; layoutZoom(c); }); });
+  b._zro.observe(b);
+  b.querySelectorAll('.card, .col').forEach(el => b._zro.observe(el));
+}
+function setZoom(nz, anchor){
+  nz = Math.round(Math.max(ZMIN, Math.min(ZMAX, nz)) * 1000) / 1000;
+  if(Math.abs(nz - zoom) < .001) return;
+  const old = zoom, ctx = zctxs(), act = ctx[ctx.length - 1];
+  let ax = 0, ay = 0, px = 0, py = 0;
+  if(act){
+    const wr = act.wrap.getBoundingClientRect();
+    ax = anchor ? anchor.x - wr.left : act.wrap.clientWidth / 2;
+    ay = anchor ? anchor.y - wr.top : act.wrap.clientHeight / 2;
+    px = (act.wrap.scrollLeft + ax) / old; py = (act.wrap.scrollTop + ay) / old;
+  }
+  zoom = nz; if(cur) saveZoom(cur, nz);
+  ctx.forEach(layoutZoom);
+  if(act){ act.wrap.scrollLeft = px * nz - ax; act.wrap.scrollTop = py * nz - ay; }
+  updZoomUi();
+}
+function stepZoom(d){
+  if(d > 0) return ZSTEPS.find(v => v > zoom + 0.005) || ZMAX;
+  return ZSTEPS.slice().reverse().find(v => v < zoom - 0.005) || ZMIN;
+}
+function fitZoom(){
+  const ctx = zctxs(), act = ctx[ctx.length - 1]; if(!act) return;
+  const {w, h} = measure(act); if(!w || !h) return;
+  const z = Math.floor(Math.min(1, act.wrap.clientWidth / w, act.wrap.clientHeight / h) * 100) / 100;
+  setZoom(Math.max(ZMIN, z));
+  act.wrap.scrollLeft = 0; act.wrap.scrollTop = 0;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-z]'); if(!b) return;
+  const t = b.dataset.z;
+  if(t === 'in') setZoom(stepZoom(1));
+  else if(t === 'out') setZoom(stepZoom(-1));
+  else if(t === 'reset') setZoom(1);
+  else if(t === 'fit') fitZoom();
+});
+document.addEventListener('wheel', e => {
+  if(!(e.ctrlKey || e.metaKey) || !e.deltaY) return;
+  const act = zctxs().slice(-1)[0];
+  if(!act || !act.wrap.contains(e.target)) return;
+  e.preventDefault();
+  setZoom(zoom * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.08 : 0.0025)), {x: e.clientX, y: e.clientY});
+}, {passive: false});
+window.addEventListener('resize', () => zctxs().forEach(layoutZoom));
+
+/* ============ Export (image / PDF) ============ */
+function openExportMenu(btn){
+  const same = popFor === 'export'; closePop(); if(same) return;
+  const pop = document.createElement('div'); pop.className = 'pop';
+  pop.innerHTML = `<button data-act="exppng">${ICON.download} Image (PNG)</button>
+    <button data-act="exppdf1">${ICON.download} PDF – page unique</button>
+    <button data-act="exppdfa4">${ICON.download} PDF – pages A4</button>`;
+  document.body.appendChild(pop);
+  const r = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(innerWidth - pw - 8, r.left)) + 'px';
+  pop.style.top = (r.bottom + 6 + ph > innerHeight ? Math.max(8, r.top - ph - 6) : r.bottom + 6) + 'px';
+  popFor = 'export';
+}
+function slug(t){
+  return String(t || 'pad').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'pad';
+}
+async function toDataUrl(u){
+  try{
+    const r = await fetch(u, {mode: 'cors', credentials: 'omit'}); if(!r.ok) return null;
+    const b = await r.blob();
+    return await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = rej; f.readAsDataURL(b); });
+  }catch(e){ return null; }
+}
+/* Dessine le pad (capsules publiques) dans un canvas : rendu réel du navigateur via SVG/foreignObject */
+async function capturePad(){
+  const pad = pads.find(p => p.id === cur); if(!pad) throw new Error('Aucun pad sélectionné.');
+  const mode = modeOf(pad);
+  const list = padCaps(pad.id).filter(c => !c.Prive);
+  if(!list.length) throw new Error('Ce pad ne contient aucune capsule publique à exporter.');
+  let missed = 0;
+  const exp = document.createElement('div');
+  exp.className = 'exp';
+  exp.innerHTML = `<div class="exp-head"><h1>${esc(pad.Titre || 'Sans titre')}</h1>${pad.Description ? `<p>${esc(pad.Description)}</p>` : ''}</div><div class="exp-board"></div>`;
+  exp.style.cssText = 'position:fixed;left:-100000px;top:0;display:inline-block;min-width:760px;';
+  applyTheme(exp, pad);
+  document.body.appendChild(exp);
+  const board = exp.querySelector('.exp-board');
+  try{
+    renderBoard(board, mode === 'flux' ? pinFirst(list) : list, mode, {pub: true, pad});
+    await hydrateAtt(board);
+    const bgu = safeUrl(pad.FondImage);
+    if(bgu){
+      const d = await toDataUrl(bgu);
+      if(d){ exp.style.backgroundImage = 'url("' + d + '")'; exp.style.backgroundAttachment = 'scroll'; }
+      else { exp.style.backgroundImage = ''; missed++; }
+    }
+    await Promise.all(Array.from(board.querySelectorAll('img.cover')).map(async i => {
+      i.removeAttribute('loading');
+      const d = await toDataUrl(i.getAttribute('src'));
+      if(!d){ missed++; imgGone(i); return; }
+      i.src = d;
+      try{ await i.decode(); }catch(e){}
+    }));
+    if(mode === 'mur') fitWall(board);
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if(mode === 'mur') fitWall(board);
+    const rc = exp.getBoundingClientRect();
+    const W = Math.ceil(rc.width), H = Math.ceil(rc.height);
+    exp.style.position = 'relative'; exp.style.left = '0'; exp.style.top = '0';
+    exp.style.display = 'block'; exp.style.width = W + 'px'; exp.style.height = H + 'px';
+    const css = document.querySelector('style').textContent;
+    const html = new XMLSerializer().serializeToString(exp);
+    const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}"><style xmlns="http://www.w3.org/1999/xhtml"><![CDATA[${css}]]></style>${html}</foreignObject></svg>`;
+    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+    const im = new Image();
+    await new Promise((res, rej) => { im.onload = res; im.onerror = () => rej(new Error('Le navigateur n’a pas pu dessiner le pad (rendu SVG).')); im.src = url; });
+    const k = Math.max(0.3, Math.min(2, Math.sqrt(16e6 / (W * H)), 16000 / Math.max(W, H)));
+    const cw = Math.max(1, Math.round(W * k)), ch = Math.max(1, Math.round(H * k));
+    const canvas = document.createElement('canvas'); canvas.width = cw; canvas.height = ch;
+    const ctx = canvas.getContext('2d');
+    const bg = /^#[0-9a-f]{6}$/i.test(pad.Fond || '') ? pad.Fond : '#FFFFFF';
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(im, 0, 0, cw, ch);
+    return {canvas, W, H, bg, missed, pad};
+  } finally {
+    if(board._ro) board._ro.disconnect();
+    exp.remove();
+  }
+}
+function jpegBytes(c){
+  const bin = atob(c.toDataURL('image/jpeg', 0.92).split(',')[1]);
+  const u = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+/* PDF minimal : une image JPEG par page */
+function makePdf(pages){
+  const enc = s => new TextEncoder().encode(s);
+  const parts = []; let len = 0; const offs = [];
+  const push = b => { parts.push(b); len += b.length; };
+  const obj = (n, head, stream) => {
+    offs[n] = len; push(enc(n + ' 0 obj\n' + head + '\n'));
+    if(stream){ push(enc('stream\n')); push(stream); push(enc('\nendstream\n')); }
+    push(enc('endobj\n'));
+  };
+  const f = v => v.toFixed(2);
+  push(enc('%PDF-1.4\n'));
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [' + pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ') + '] /Count ' + pages.length + ' >>');
+  pages.forEach((pg, i) => {
+    const pn = 3 + i * 3, cn = pn + 1, im = pn + 2;
+    obj(pn, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + f(pg.w) + ' ' + f(pg.h) + '] /Resources << /XObject << /Im0 ' + im + ' 0 R >> >> /Contents ' + cn + ' 0 R >>');
+    const content = 'q ' + f(pg.w) + ' 0 0 ' + f(pg.dh) + ' 0 ' + f(pg.h - pg.dh) + ' cm /Im0 Do Q';
+    obj(cn, '<< /Length ' + content.length + ' >>', enc(content));
+    obj(im, '<< /Type /XObject /Subtype /Image /Width ' + pg.iw + ' /Height ' + pg.ih + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + pg.jpeg.length + ' >>', pg.jpeg);
+  });
+  const N = 2 + pages.length * 3, xo = len;
+  let x = 'xref\n0 ' + (N + 1) + '\n0000000000 65535 f \n';
+  for(let n = 1; n <= N; n++) x += String(offs[n]).padStart(10, '0') + ' 00000 n \n';
+  push(enc(x + 'trailer\n<< /Size ' + (N + 1) + ' /Root 1 0 R >>\nstartxref\n' + xo + '\n%%EOF'));
+  return new Blob(parts, {type: 'application/pdf'});
+}
+async function renderExport(kind){
+  const {canvas, W, H, bg, missed, pad} = await capturePad();
+  const base = slug(pad.Titre) + '-' + new Date().toISOString().slice(0, 10);
+  const note = missed ? missed + ' image(s) non incluse(s) : le site source n’autorise pas leur copie.' : '';
+  if(kind === 'png'){
+    const blob = await new Promise((res, rej) => {
+      try{ canvas.toBlob(b => b ? res(b) : rej(new Error('Image non générée.')), 'image/png'); }catch(e){ rej(e); }
+    });
+    return {blob, name: base + '.png', note, type: 'png'};
+  }
+  const pages = [];
+  if(kind === 'pdf1'){
+    let w = W * 0.75, h = H * 0.75;
+    const f = Math.min(1, 14400 / Math.max(w, h)); w *= f; h *= f;
+    pages.push({w, h, dh: h, iw: canvas.width, ih: canvas.height, jpeg: jpegBytes(canvas)});
+  } else {
+    const land = W > H, PW = land ? 841.89 : 595.28, PH = land ? 595.28 : 841.89;
+    const kk = PW / canvas.width, sh = Math.floor(PH / kk), n = Math.ceil(canvas.height / sh);
+    for(let i = 0; i < n; i++){
+      const hh = Math.min(sh, canvas.height - i * sh);
+      const sc = document.createElement('canvas'); sc.width = canvas.width; sc.height = sh;
+      const x = sc.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, sc.width, sh);
+      x.drawImage(canvas, 0, i * sh, canvas.width, hh, 0, 0, canvas.width, hh);
+      pages.push({w: PW, h: PH, dh: sh * kk, iw: sc.width, ih: sh, jpeg: jpegBytes(sc)});
+    }
+  }
+  return {blob: makePdf(pages), name: base + (kind === 'pdf1' ? '' : '-A4') + '.pdf', note, type: 'pdf'};
+}
+async function runExport(kind){
+  const m = openModal(`<h2>Export en cours…</h2><p class="hint">Préparation du document, quelques secondes.</p>`, true);
+  let r;
+  try{ r = await renderExport(kind); }
+  catch(e){
+    const msg = e && e.name === 'SecurityError'
+      ? 'Le navigateur bloque la copie du rendu (limite de sécurité). Essaie avec Chrome, ou fais une capture d’écran.'
+      : String((e && e.message) || e);
+    m.el.innerHTML = `<h2>Export impossible</h2><p>${esc(msg)}</p><div class="mfoot"><button class="btn" data-x="no">Fermer</button></div>`;
+    m.el.addEventListener('click', ev => { if(ev.target.closest('[data-x]')) m.close(); });
+    return;
+  }
+  const url = URL.createObjectURL(r.blob);
+  m.el.innerHTML = `<h2>Export prêt</h2>
+    ${r.type === 'png' ? `<img src="${url}" alt="" style="display:block;max-width:100%;max-height:50vh;margin:0 auto;border:1px solid #E5E7EB;border-radius:8px">` : `<p>Le PDF « ${esc(r.name)} » est prêt.</p>`}
+    ${r.note ? `<p class="hint">${esc(r.note)}</p>` : ''}
+    <div class="mfoot"><button class="btn" data-x="no">Fermer</button>
+      <a class="btn" href="${url}" target="_blank" rel="noopener">Ouvrir</a>
+      <a class="btn pri" href="${url}" download="${esc(r.name)}">Télécharger</a></div>`;
+  m.el.addEventListener('click', ev => { if(ev.target.closest('[data-x]')){ URL.revokeObjectURL(url); m.close(); } });
+}
+
+/* ============ Agencer ============ */
+function openArranger(){
+  const pad = pads.find(p => p.id === cur); if(!pad) return;
+  const list = padCaps(pad.id);
+  const root = $('#fsRoot');
+  root.innerHTML = `<div class="fs">
+    <header class="fs-h"><div class="fs-t">${ICON.grid} Agencer — ${esc(pad.Titre || 'Sans titre')}</div><div class="sp"></div>
+      <span class="hint">Glissez les capsules : elles s'alignent sur la grille.</span>
+      <button class="btn" data-a="auto">Ranger automatiquement</button>
+      <button class="btn" data-a="cancel">Annuler</button>
+      <button class="btn pri" data-a="save">Enregistrer</button></header>
+    <div class="arr-scroll"><div class="arr-canvas"></div></div></div>`;
+  const scroll = root.querySelector('.arr-scroll'), canvas = root.querySelector('.arr-canvas');
+  const pos = {}; list.forEach(c => pos[c.id] = {x: snap(c.X || 0), y: snap(c.Y || 0)});
+  canvas.innerHTML = list.map(c => cardHTML(c, {wall: pos[c.id]})).join('');
+  imgFallback(canvas);
+  const cards = () => Array.from(canvas.querySelectorAll('.card'));
+  function size(){
+    let r = 0, b = 0;
+    cards().forEach(c => { const p = pos[c.dataset.id]; r = Math.max(r, p.x + CARD_W); b = Math.max(b, p.y + c.offsetHeight); });
+    canvas.style.width = Math.max(scroll.clientWidth, r + 200) + 'px';
+    canvas.style.height = Math.max(scroll.clientHeight, b + 300) + 'px';
+  }
+  const ro = new ResizeObserver(size); cards().forEach(c => ro.observe(c));
+  size();
+  canvas.addEventListener('pointerdown', e => {
+    const card = e.target.closest('.card'); if(!card) return;
+    e.preventDefault();
+    const id = card.dataset.id, sx = e.clientX, sy = e.clientY, ox = pos[id].x, oy = pos[id].y;
+    card.setPointerCapture(e.pointerId); card.classList.add('drag');
+    const mv = ev => {
+      pos[id] = {x: snap(ox + ev.clientX - sx), y: snap(oy + ev.clientY - sy)};
+      card.style.left = pos[id].x + 'px'; card.style.top = pos[id].y + 'px';
+    };
+    const up = () => {
+      card.removeEventListener('pointermove', mv); card.removeEventListener('pointerup', up); card.removeEventListener('pointercancel', up);
+      card.classList.remove('drag'); size();
+    };
+    card.addEventListener('pointermove', mv); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', up);
+  });
+  const close = () => { ro.disconnect(); root.innerHTML = ''; document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if(e.key === 'Escape' && !$('#modalRoot').firstChild) close(); };
+  document.addEventListener('keydown', onKey);
+  root.addEventListener('click', async e => {
+    const b = e.target.closest('[data-a]'); if(!b) return;
+    if(b.dataset.a === 'cancel') close();
+    if(b.dataset.a === 'auto'){
+      const n = Math.max(1, Math.floor((scroll.clientWidth - CELL) / (CARD_W + CELL)));
+      const hs = new Array(n).fill(CELL);
+      const order = list.slice().sort((a, b2) => pos[a.id].y - pos[b2.id].y || pos[a.id].x - pos[b2.id].x);
+      order.forEach(c => {
+        const el = canvas.querySelector(`.card[data-id="${c.id}"]`);
+        let k = 0; hs.forEach((h, i) => { if(h < hs[k]) k = i; });
+        pos[c.id] = {x: CELL + k * (CARD_W + CELL), y: hs[k]};
+        el.style.left = pos[c.id].x + 'px'; el.style.top = pos[c.id].y + 'px';
+        hs[k] = snapUp(hs[k] + el.offsetHeight + CELL);
+      });
+      size();
+    }
+    if(b.dataset.a === 'save'){
+      const ch = list.filter(c => pos[c.id].x !== (c.X || 0) || pos[c.id].y !== (c.Y || 0));
+      close();
+      if(ch.length) await act([['BulkUpdateRecord', 'Capsules', ch.map(c => c.id), {X: ch.map(c => pos[c.id].x), Y: ch.map(c => pos[c.id].y)}]]);
+    }
+  });
+}
+
+/* ============ Plein écran ============ */
+function renderKiosk(){
+  $('#app').innerHTML = '';
+  const root = $('#fsRoot');
+  const pad = padFromParam() || (QPAD ? null : pads.find(p => p.id === cur));
+  if(!pad){
+    root.innerHTML = `<div class="fs"><div class="empty"><div>${QPAD ? 'Pad introuvable : « ' + esc(QPAD) + ' ».' : 'Aucun pad.'}</div></div></div>`;
+    return;
+  }
+  cur = pad.id;
+  const prev = root.querySelector('.fs-body'), st = prev ? prev.scrollTop : 0, sl = prev ? prev.scrollLeft : 0;
+  const list = padCaps(pad.id).filter(c => !c.Prive);
+  root.innerHTML = `<div class="fs">
+    <header class="fs-h"><div class="pad-head" style="font-family:${fontOf(pad)}"><div class="fs-t">${esc(pad.Titre || 'Sans titre')}</div>${pad.Description ? `<p class="pad-desc">${esc(pad.Description)}</p>` : ''}</div></header>
+    <div class="fs-body"><div id="fsZoomer" class="zoomer"><div id="fsBoard"></div></div></div>${zoomHTML()}</div>`;
+  renderBoard(root.querySelector('#fsBoard'), modeOf(pad) === 'flux' ? pinFirst(list) : list, modeOf(pad), {pub: true, pad});
+  const body = root.querySelector('.fs-body');
+  applyTheme(body, pad);
+  zoom = loadZoom(pad.id);
+  { const c = zctxs().slice(-1)[0]; if(c) applyZoom(c); updZoomUi(); }
+  body.scrollTop = st; body.scrollLeft = sl;
+}
+function openShare(){
+  const pad = pads.find(p => p.id === cur); if(!pad) return;
+  const base = (window.MYPAD_URL || (location.origin + location.pathname)) + '?pad=' + pad.id;
+  const u1 = base + '&fs=1', u2 = base + '&present=1';
+  const m = openModal(`<h2>Lien direct vers ce pad</h2>
+    <label class="lbl">Pad entier en plein écran (lecture)</label>
+    <div class="row"><input class="inp" id="sh-url" readonly value="${esc(u1)}"><button class="btn" data-copy="sh-url">Copier</button></div>
+    <label class="lbl">Présentation capsule par capsule (lecture)</label>
+    <div class="row"><input class="inp" id="sh-url2" readonly value="${esc(u2)}"><button class="btn" data-copy="sh-url2">Copier</button></div>
+    <ol style="margin:14px 0 0;padding-left:20px;line-height:1.55">
+      <li>Dans Grist, créez une page avec un widget <b>Personnalisé</b> (table Pads, sans lien).</li>
+      <li>Collez l'URL choisie dans « Entrer une URL personnalisée », accès complet.</li>
+      <li>Le lien de cette page Grist est le lien direct à partager.</li>
+    </ol>
+    <p class="hint" style="margin-top:12px">Les personnes qui ouvrent le lien doivent avoir accès au document Grist. Les capsules privées sont masquées à l'écran, pas protégées : leur contenu reste lisible dans le document.</p>
+    <div class="mfoot"><button class="btn" data-x="no">Fermer</button></div>`, true);
+  m.el.addEventListener('click', async e => {
+    if(e.target.closest('[data-x]')){ m.close(); return; }
+    const b = e.target.closest('[data-copy]'); if(!b) return;
+    const inp = m.el.querySelector('#' + b.dataset.copy); inp.focus(); inp.select();
+    let ok = false;
+    try{ await navigator.clipboard.writeText(inp.value); ok = true; }catch(x){ try{ ok = document.execCommand('copy'); }catch(y){} }
+    b.textContent = ok ? 'Copié' : 'Ctrl+C';
+  });
+}
+/* ============ Présentation (capsule par capsule) ============ */
+let presOn = false, presKiosk = false, presIdx = 0, presN = 0, presDir = 0;
+function presList(pad){
+  const mode = modeOf(pad);
+  if(mode === 'colonnes'){
+    const {cl, out} = colLists(pad.id, true), a = [];
+    cl.forEach(c => out.get(c.id).forEach(k => a.push({cap: k, col: c.Titre || 'Sans titre'})));
+    return a;
+  }
+  const l = padCaps(pad.id).filter(c => !c.Prive);
+  return (mode === 'flux' ? pinFirst(l) : l).map(k => ({cap: k, col: ''}));
+}
+function presPad(){
+  return presKiosk ? (padFromParam() || (QPAD ? null : pads.find(p => p.id === cur))) : pads.find(p => p.id === cur);
+}
+function renderPres(){
+  const root = $('#fsRoot'), pad = presPad();
+  if(!pad){ root.innerHTML = `<div class="fs"><div class="empty"><div>${QPAD ? 'Pad introuvable : « ' + esc(QPAD) + ' ».' : 'Aucun pad.'}</div></div></div>`; return; }
+  const list = presList(pad);
+  presN = list.length;
+  presIdx = Math.max(0, Math.min(presN - 1, presIdx));
+  const exit = presKiosk ? '' : `<button class="btn" data-p="exit">${ICON.close} Quitter</button>`;
+  const head = `<header class="fs-h"><div class="pad-head" style="font-family:${fontOf(pad)}"><div class="fs-t">${esc(pad.Titre || 'Sans titre')}</div></div>${presN ? `<span class="pres-count">${presIdx + 1} / ${presN}</span>` : ''}${exit}</header>`;
+  if(!presN){
+    root.innerHTML = `<div class="fs pres">${head}<div class="pres-body"><div class="empty" style="width:100%">Aucune capsule à présenter.</div></div></div>`;
+    return;
+  }
+  const it = list[presIdx];
+  root.innerHTML = `<div class="fs pres">${head}
+    <div class="pres-body">
+      <button class="pres-nav prev" data-p="prev" title="Précédente (←)" ${presIdx === 0 ? 'disabled' : ''}>${ICON.left}</button>
+      <div class="pres-stage ${presDir > 0 ? 'dn' : (presDir < 0 ? 'dp' : '')}">${it.col ? `<div class="pres-col">${esc(it.col)}</div>` : ''}${cardHTML(it.cap, {pub: true})}</div>
+      <button class="pres-nav next" data-p="next" title="Suivante (→)" ${presIdx === presN - 1 ? 'disabled' : ''}>${ICON.right}</button>
+    </div>
+    <div class="pres-bar"><i style="width:${((presIdx + 1) / presN * 100).toFixed(1)}%"></i></div></div>`;
+  presDir = 0;
+  imgFallback(root);
+  hydrateAtt(root);
+  applyTheme(root.querySelector('.pres-body'), pad);
+}
+function presGo(d){
+  const n = Math.max(0, Math.min(presN - 1, presIdx + d));
+  if(n === presIdx) return;
+  presDir = d > 0 ? 1 : -1; presIdx = n; renderPres();
+}
+function presTo(n){ n = Math.max(0, Math.min(presN - 1, n)); if(n === presIdx) return; presDir = n > presIdx ? 1 : -1; presIdx = n; renderPres(); }
+function startPres(){
+  if(!pads.find(p => p.id === cur)) return;
+  presOn = true; presKiosk = false; presIdx = 0; presDir = 0;
+  renderPres();
+  try{ const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if(r && r.catch) r.catch(() => {}); }catch(e){}
+}
+function exitPres(){
+  if(presKiosk) return;
+  presOn = false; $('#fsRoot').innerHTML = '';
+  if(document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-p]'); if(!b || !presOn) return;
+  const t = b.dataset.p;
+  if(t === 'next') presGo(1); else if(t === 'prev') presGo(-1); else if(t === 'exit') exitPres();
+});
+document.addEventListener('keydown', e => {
+  if(!presOn || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if(k === 'ArrowRight' || k === 'PageDown' || k === ' '){ e.preventDefault(); presGo(1); }
+  else if(k === 'ArrowLeft' || k === 'PageUp'){ e.preventDefault(); presGo(-1); }
+  else if(k === 'Home'){ e.preventDefault(); presTo(0); }
+  else if(k === 'End'){ e.preventDefault(); presTo(presN - 1); }
+  else if(k === 'Escape'){ exitPres(); }
+});
+document.addEventListener('fullscreenchange', () => { if(presOn && !presKiosk && !document.fullscreenElement) exitPres(); });
+{
+  let sx = 0, sy = 0, tracking = false;
+  document.addEventListener('pointerdown', e => {
+    tracking = presOn && e.pointerType !== 'mouse' && !!e.target.closest('.pres-body');
+    sx = e.clientX; sy = e.clientY;
+  });
+  document.addEventListener('pointerup', e => {
+    if(!tracking) return; tracking = false;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) presGo(dx < 0 ? 1 : -1);
+  });
+  document.addEventListener('pointercancel', () => { tracking = false; });
+}
+function openFullscreen(){
+  const pad = pads.find(p => p.id === cur); if(!pad) return;
+  const list = padCaps(pad.id).filter(c => !c.Prive);
+  const root = $('#fsRoot');
+  root.innerHTML = `<div class="fs">
+    <header class="fs-h"><div class="pad-head" style="font-family:${fontOf(pad)}"><div class="fs-t">${esc(pad.Titre || 'Sans titre')}</div>${pad.Description ? `<p class="pad-desc">${esc(pad.Description)}</p>` : ''}</div>
+      <button class="btn" data-a="exit">${ICON.close} Quitter</button></header>
+    <div class="fs-body"><div id="fsZoomer" class="zoomer"><div id="fsBoard"></div></div></div>${zoomHTML()}</div>`;
+  renderBoard(root.querySelector('#fsBoard'), modeOf(pad) === 'flux' ? pinFirst(list) : list, modeOf(pad), {pub: true, pad});
+  applyTheme(root.querySelector('.fs-body'), pad);
+  { const c = zctxs().slice(-1)[0]; if(c) applyZoom(c); updZoomUi(); }
+  const close = () => {
+    document.removeEventListener('keydown', onKey); document.removeEventListener('fullscreenchange', onFs);
+    root.innerHTML = '';
+    if(document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  };
+  const onKey = e => { if(e.key === 'Escape') close(); };
+  const onFs = () => { if(!document.fullscreenElement && root.firstChild) close(); };
+  document.addEventListener('keydown', onKey);
+  root.addEventListener('click', e => { if(e.target.closest('[data-a="exit"]')) close(); });
+  try{
+    const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+    if(p && p.then){ p.then(() => document.addEventListener('fullscreenchange', onFs)).catch(() => {}); }
+  }catch(e){}
+}
+
+/* ============ Evenements ============ */
+document.addEventListener('click', async e => {
+  if(!e.target.closest('[data-act="menu"], [data-act="export"]')) closePop();
+  if(e.target.closest('#modalRoot') || e.target.closest('#fsRoot')) return;
+  const b = e.target.closest('[data-act]'); if(!b || b.disabled) return;
+  const id = Number(b.dataset.id);
+  switch(b.dataset.act){
+    case 'selpad': selectPad(id); break;
+    case 'menu': openMenu(b, id); break;
+    case 'export': openExportMenu(b); break;
+    case 'share': openShare(); break;
+    case 'present': startPres(); break;
+    case 'ftag': { const k = b.dataset.tag; if(fTags.has(k)) fTags.delete(k); else fTags.add(k); refreshFilter(); break; }
+    case 'fclear': fText = ''; fTags.clear(); { const q = $('#f-q'); if(q) q.value = ''; } refreshFilter(); break;
+    case 'fqclear': fText = ''; { const q = $('#f-q'); if(q){ q.value = ''; q.focus(); } } refreshFilter(); break;
+    case 'exppng': await runExport('png'); break;
+    case 'exppdf1': await runExport('pdf1'); break;
+    case 'exppdfa4': await runExport('pdfa4'); break;
+    case 'newpad': await newPad(); break;
+    case 'renpad': await renamePad(id); break;
+    case 'delpad': await deletePad(id); break;
+    case 'mode': await setMode(b.dataset.mode); break;
+    case 'addcap': openCapsuleEditor(null); break;
+    case 'addcapcol': openCapsuleEditor(null, id); break;
+    case 'editcap': openCapsuleEditor(caps.find(c => c.id === id)); break;
+    case 'dupcap': await duplicateCapsule(id); break;
+    case 'pincap': await setFlag(id, 'Epingle'); break;
+    case 'archcap': await setFlag(id, 'Archive', true); break;
+    case 'archives': openArchives(); break;
+    case 'padset': openPadSettings(); break;
+    case 'newcol': await newCol(); break;
+    case 'rencol': await renameCol(id); break;
+    case 'delcol': await deleteCol(id); break;
+    case 'colleft': await moveCol(id, -1); break;
+    case 'colright': await moveCol(id, 1); break;
+    case 'arrange': openArranger(); break;
+    case 'fs': openFullscreen(); break;
+    case 'createtables':
+      try{
+        const acts = [];
+        let hasPads = false;
+        try{ await grist.docApi.fetchTable('Pads'); hasPads = true; }catch(x){}
+        if(!hasPads) acts.push(['AddTable', 'Pads', [{id:'Titre', type:'Text'}, {id:'Mode', type:'Text'},
+          {id:'Description', type:'Text'}, {id:'Fond', type:'Text'}, {id:'FondImage', type:'Text'}, {id:'Police', type:'Text'}, {id:'Motif', type:'Text'}]]);
+        let hasCaps = false;
+        try{ await grist.docApi.fetchTable('Capsules'); hasCaps = true; }catch(x){}
+        if(!hasCaps){
+          acts.push(['AddTable', 'Colonnes', [{id:'Pad', type:'Ref:Pads'}, {id:'Titre', type:'Text'}, {id:'Ordre', type:'Int'}]]);
+          acts.push(['AddTable', 'Capsules', [
+            {id:'Pad', type:'Ref:Pads'}, {id:'Colonne', type:'Ref:Colonnes'}, {id:'Ordre', type:'Int'},
+            {id:'Titre', type:'Text'}, {id:'Contenu', type:'Text'},
+            {id:'Couleur', type:'Text'}, {id:'Image', type:'Text'}, {id:'Lien', type:'Text'},
+            {id:'Prive', type:'Bool'}, {id:'Epingle', type:'Bool'}, {id:'Archive', type:'Bool'}, {id:'Etiquettes', type:'Text'}, {id:'Fichiers', type:'Attachments'},
+            {id:'X', type:'Int'}, {id:'Y', type:'Int'}]]);
+        }
+        if(acts.length) await grist.docApi.applyUserActions(acts);
+        upgradeTried = false;
+        await load();
+      }catch(err){ errMsg = String(err && err.message || err); render(); }
+      break;
+  }
+});
+
+{
+  let ft = null;
+  document.addEventListener('input', e => {
+    if(!e.target || e.target.id !== 'f-q') return;
+    fText = e.target.value; clearTimeout(ft); ft = setTimeout(refreshFilter, 90);
+  });
+  document.addEventListener('keydown', e => {
+    if(e.target && e.target.id === 'f-q' && e.key === 'Escape'){ fText = ''; e.target.value = ''; refreshFilter(); }
+  });
+}
+let t = null;
+load();
+<\/script>
+</body>
+</html>
+</script>
 </body>
 </html>
