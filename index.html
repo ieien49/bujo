@@ -4126,12 +4126,28 @@ function switchRepasSubTab(sub) {
 // ══════════════════════════════════════════════════════
 const MYPAD_URL = ''; // URL du widget MyPad autonome (liens de partage) — optionnel
 let mypadLoaded = false;
+let mypadTries = 0;
 function mypadBoot() {
   if (typeof grist === 'undefined') {
     document.getElementById('app').innerHTML = '<p style="padding:20px;color:#666">MyPad nécessite Grist (mode démo non disponible).</p>';
     return;
   }
-  if (!mypadLoaded) { mypadLoaded = true; window.mypadInit(); return; }
+  if (!mypadLoaded) {
+    if (typeof window.mypadInit !== 'function') {
+      if (++mypadTries < 100) setTimeout(mypadBoot, 50);   // le script MyPad n'est pas encore chargé
+      return;
+    }
+    mypadLoaded = true;
+    try { window.mypadInit(); }
+    catch (e) {
+      mypadLoaded = false;
+      console.error('MyPad init:', e);
+      document.querySelector('#mypadRoot #app').innerHTML =
+        '<pre style="padding:20px;color:#b91c1c;white-space:pre-wrap">Erreur MyPad :\n' +
+        String((e && e.stack) || e).replace(/</g, '&lt;') + '</pre>';
+    }
+    return;
+  }
   if (window.mypadReload) window.mypadReload();   // retour sur l'onglet : on rafraîchit
 }
 
@@ -4195,8 +4211,7 @@ function ensureGlobalSearchData() {
     proms.push(Promise.resolve(typeof grist !== 'undefined' ? window.mmBoot() : null));
   }
   if (!mypadLoaded && typeof grist !== 'undefined') {
-    mypadLoaded = true;
-    window.mypadInit();
+    mypadBoot();
     proms.push(window.mypadLoadP);
   }
   return Promise.all(proms);
@@ -7096,7 +7111,7 @@ if(typeof grist!=='undefined'){
         // Premier onglet affiché = Bujo : on applique la vue par défaut configurée
         setView(CFG.default_bujo_view || 'today');
       }
-    } catch(e) {}
+    } catch(e) { console.error('Restauration onglet:', e); }
     loadLectures();
     loadBujo();
   })();
