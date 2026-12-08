@@ -11477,6 +11477,15 @@ async function capturePad(){
     if(mode === 'mur') fitWall(board);
     const rc = exp.getBoundingClientRect();
     const W = Math.ceil(rc.width), H = Math.ceil(rc.height);
+    /* Zones cliquables pour le PDF : la vignette (média) de chaque capsule ayant un lien */
+    const links = [];
+    board.querySelectorAll('.card').forEach(cd => {
+      const cp = list.find(x => x.id === Number(cd.dataset.id));
+      const u = cp && safeUrl(cp.Lien), md = cd.querySelector('.media');
+      if(!u || !md) return;
+      const r = md.getBoundingClientRect();
+      if(r.width > 0 && r.height > 0) links.push({x: r.left - rc.left, y: r.top - rc.top, w: r.width, h: r.height, u});
+    });
     exp.style.position = 'relative'; exp.style.left = '0'; exp.style.top = '0';
     exp.style.display = 'block'; exp.style.width = W + 'px'; exp.style.height = H + 'px';
     const css = document.getElementById('mypadCss').textContent;
@@ -11492,7 +11501,7 @@ async function capturePad(){
     const bg = /^#[0-9a-f]{6}$/i.test(pad.Fond || '') ? pad.Fond : '#FFFFFF';
     ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch);
     ctx.drawImage(im, 0, 0, cw, ch);
-    return {canvas, W, H, bg, missed, pad};
+    return {canvas, W, H, bg, missed, pad, links};
   } finally {
     if(board._ro) board._ro.disconnect();
     exp.remove();
@@ -11518,21 +11527,28 @@ function makePdf(pages){
   push(enc('%PDF-1.4\n'));
   obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
   obj(2, '<< /Type /Pages /Kids [' + pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ') + '] /Count ' + pages.length + ' >>');
+  /* Liens : une annotation /Link (objet indirect) par zone cliquable */
+  let next = 3 + pages.length * 3;
+  const annots = [];
+  const pdfStr = u => '(' + String(u).replace(/[^\x20-\x7e]/g, ch => encodeURIComponent(ch)).replace(/[\\()]/g, m => '\\' + m) + ')';
+  pages.forEach(pg => { pg.annIds = (pg.links || []).map(l => { annots.push({n: next, l}); return next++; }); });
   pages.forEach((pg, i) => {
     const pn = 3 + i * 3, cn = pn + 1, im = pn + 2;
-    obj(pn, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + f(pg.w) + ' ' + f(pg.h) + '] /Resources << /XObject << /Im0 ' + im + ' 0 R >> >> /Contents ' + cn + ' 0 R >>');
+    const an = pg.annIds.length ? ' /Annots [' + pg.annIds.map(n => n + ' 0 R').join(' ') + ']' : '';
+    obj(pn, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + f(pg.w) + ' ' + f(pg.h) + '] /Resources << /XObject << /Im0 ' + im + ' 0 R >> >> /Contents ' + cn + ' 0 R' + an + ' >>');
     const content = 'q ' + f(pg.w) + ' 0 0 ' + f(pg.dh) + ' 0 ' + f(pg.h - pg.dh) + ' cm /Im0 Do Q';
     obj(cn, '<< /Length ' + content.length + ' >>', enc(content));
     obj(im, '<< /Type /XObject /Subtype /Image /Width ' + pg.iw + ' /Height ' + pg.ih + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + pg.jpeg.length + ' >>', pg.jpeg);
   });
-  const N = 2 + pages.length * 3, xo = len;
+  annots.forEach(({n, l}) => obj(n, '<< /Type /Annot /Subtype /Link /Rect [' + l.r.map(f).join(' ') + '] /Border [0 0 0] /A << /S /URI /URI ' + pdfStr(l.u) + ' >> >>'));
+  const N = next - 1, xo = len;
   let x = 'xref\n0 ' + (N + 1) + '\n0000000000 65535 f \n';
   for(let n = 1; n <= N; n++) x += String(offs[n]).padStart(10, '0') + ' 00000 n \n';
   push(enc(x + 'trailer\n<< /Size ' + (N + 1) + ' /Root 1 0 R >>\nstartxref\n' + xo + '\n%%EOF'));
   return new Blob(parts, {type: 'application/pdf'});
 }
 async function renderExport(kind){
-  const {canvas, W, H, bg, missed, pad} = await capturePad();
+  const {canvas, W, H, bg, missed, pad, links} = await capturePad();
   const base = slug(pad.Titre) + '-' + new Date().toISOString().slice(0, 10);
   const note = missed ? missed + ' image(s) non incluse(s) : le site source n’autorise pas leur copie.' : '';
   if(kind === 'png'){
@@ -11545,7 +11561,9 @@ async function renderExport(kind){
   if(kind === 'pdf1'){
     let w = W * 0.75, h = H * 0.75;
     const f = Math.min(1, 14400 / Math.max(w, h)); w *= f; h *= f;
-    pages.push({w, h, dh: h, iw: canvas.width, ih: canvas.height, jpeg: jpegBytes(canvas)});
+    const s1 = w / W;
+    const pl = links.map(l => ({u: l.u, r: [l.x * s1, h - (l.y + l.h) * s1, (l.x + l.w) * s1, h - l.y * s1]}));
+    pages.push({w, h, dh: h, iw: canvas.width, ih: canvas.height, jpeg: jpegBytes(canvas), links: pl});
   } else {
     const land = W > H, PW = land ? 841.89 : 595.28, PH = land ? 595.28 : 841.89;
     const kk = PW / canvas.width, sh = Math.floor(PH / kk), n = Math.ceil(canvas.height / sh);
@@ -11554,7 +11572,14 @@ async function renderExport(kind){
       const sc = document.createElement('canvas'); sc.width = canvas.width; sc.height = sh;
       const x = sc.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, sc.width, sh);
       x.drawImage(canvas, 0, i * sh, canvas.width, hh, 0, 0, canvas.width, hh);
-      pages.push({w: PW, h: PH, dh: sh * kk, iw: sc.width, ih: sh, jpeg: jpegBytes(sc)});
+      /* Liens de cette page (une zone coupée entre deux pages est découpée) */
+      const cpp = canvas.width / W, top = i * sh / cpp, bot = top + hh / cpp, pp = PW / W;
+      const pl = [];
+      links.forEach(l => {
+        const y0 = Math.max(l.y, top), y1 = Math.min(l.y + l.h, bot);
+        if(y1 - y0 > 1) pl.push({u: l.u, r: [l.x * pp, PH - (y1 - top) * pp, (l.x + l.w) * pp, PH - (y0 - top) * pp]});
+      });
+      pages.push({w: PW, h: PH, dh: sh * kk, iw: sc.width, ih: sh, jpeg: jpegBytes(sc), links: pl});
     }
   }
   return {blob: makePdf(pages), name: base + (kind === 'pdf1' ? '' : '-A4') + '.pdf', note, type: 'pdf'};
