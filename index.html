@@ -3965,6 +3965,38 @@ const WCFG_REQUIRED_TABLES = [
     { id: 'echeance', type: 'Text' },
     { id: 'tableau',  type: 'Text' },
   ]},
+  // MyPad — l'ordre compte : Pads avant Colonnes avant Capsules (références)
+  { id: 'Pads', label: 'Pads (MyPad)', cols: [
+    { id: 'Titre',       type: 'Text' },
+    { id: 'Mode',        type: 'Text' },
+    { id: 'Description', type: 'Text' },
+    { id: 'Fond',        type: 'Text' },
+    { id: 'FondImage',   type: 'Text' },
+    { id: 'Police',      type: 'Text' },
+    { id: 'Motif',       type: 'Text' },
+  ]},
+  { id: 'Colonnes', label: 'Colonnes (MyPad)', cols: [
+    { id: 'Pad',   type: 'Ref:Pads' },
+    { id: 'Titre', type: 'Text' },
+    { id: 'Ordre', type: 'Int' },
+  ]},
+  { id: 'Capsules', label: 'Capsules (MyPad)', cols: [
+    { id: 'Pad',        type: 'Ref:Pads' },
+    { id: 'Colonne',    type: 'Ref:Colonnes' },
+    { id: 'Ordre',      type: 'Int' },
+    { id: 'Titre',      type: 'Text' },
+    { id: 'Contenu',    type: 'Text' },
+    { id: 'Couleur',    type: 'Text' },
+    { id: 'Image',      type: 'Text' },
+    { id: 'Lien',       type: 'Text' },
+    { id: 'Prive',      type: 'Bool' },
+    { id: 'Epingle',    type: 'Bool' },
+    { id: 'Archive',    type: 'Bool' },
+    { id: 'Etiquettes', type: 'Text' },
+    { id: 'Fichiers',   type: 'Attachments' },
+    { id: 'X',          type: 'Int' },
+    { id: 'Y',          type: 'Int' },
+  ]},
 ];
 
 function wcfgSetTablesStatus(html) {
