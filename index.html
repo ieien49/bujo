@@ -2289,6 +2289,24 @@ select.cour-input-field { -webkit-appearance: menulist; appearance: menulist; }
 .cour-toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--cour-text); color: #fff; padding: 10px 20px; border-radius: 100px; font-size: 13px; font-weight: 400; z-index: 100; white-space: nowrap; animation: courToastIn 0.2s ease, courToastOut 0.3s ease 1.8s forwards; pointer-events: none; }
 @keyframes courToastIn { from { opacity: 0; transform: translateX(-50%) translateY(-8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 @keyframes courToastOut { from { opacity: 1; } to { opacity: 0; } }
+/* ── Édition inline des cards ── */
+.item-fiche.card-editing { height: auto; min-height: 116px; cursor: default; transform: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.item-fiche.card-editing:hover { transform: none; }
+.card-edit-titre, .card-edit-url {
+  width: 100%; font-family: 'Lora', Georgia, serif; font-size: 13.5px; font-weight: 600;
+  border: none; border-bottom: 1px dashed var(--border); background: transparent;
+  color: var(--text); outline: none; padding: 2px 0; margin-bottom: 6px;
+}
+.card-edit-url { font-family: 'DM Sans', sans-serif; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.card-edit-titre:focus, .card-edit-url:focus { border-bottom-color: var(--accent); }
+.card-edit-texte {
+  min-height: 60px; font-size: 12px; line-height: 1.55; color: var(--text);
+  font-family: 'DM Sans', sans-serif; outline: none; border-radius: 6px;
+  padding: 4px 2px; margin-bottom: 4px;
+}
+.card-edit-texte:empty::before { content: attr(data-ph); color: var(--light); }
+.card-edit-ind { font-size: 10px; color: var(--muted); opacity: 0; transition: opacity .3s; }
+.card-edit-ind.vis { opacity: 1; }  
 </style>
 <style id="mypadCss">
 #mypadRoot *{box-sizing:border-box}
@@ -7579,6 +7597,127 @@ function openLienCard(idx) {
   window.open(it.url, '_blank', 'noopener');
 }
 
+// ── Édition inline des cards (double-clic) + sauvegarde auto ──
+let cardClickTimer = null;
+let cardEditIdx = null;
+let cardEditSaveT = null;
+
+// Retarde le simple clic pour laisser une chance au double-clic
+function cardClick(idx, kind) {
+  clearTimeout(cardClickTimer);
+  cardClickTimer = setTimeout(() => {
+    if (cardEditIdx !== null) return;
+    kind === 'lien' ? openLienCard(idx) : openFicheModal(idx);
+  }, 250);
+}
+
+function startCardEdit(ev, idx) {
+  if (ev.target.closest('.card-drag-handle, button, a, .item-chk')) return;
+  ev.stopPropagation();
+  clearTimeout(cardClickTimer);
+  if (cardEditIdx === idx) return;
+  if (cardEditIdx !== null) stopCardEdit();
+
+  const it = items[idx];
+  const card = document.querySelector(`.item-fiche[data-item-idx="${idx}"]`);
+  if (!it || !card) return;
+  const col = cols.find(c => c.id === it.col_id);
+  const theme = col ? col.theme : 'fiches';
+  const titleEl = card.querySelector('.item-fiche-title');
+  if (!titleEl) return;
+
+  cardEditIdx = idx;
+  card.classList.add('card-editing');
+
+  const ind = document.createElement('span');
+  ind.className = 'card-edit-ind';
+  ind.textContent = 'Enregistré ✓';
+  const flashSaved = () => {
+    ind.classList.add('vis');
+    clearTimeout(ind._t);
+    ind._t = setTimeout(() => ind.classList.remove('vis'), 1500);
+  };
+  const scheduleSave = () => {
+    clearTimeout(cardEditSaveT);
+    cardEditSaveT = setTimeout(() => { gItemUpdate(it); flashSaved(); }, 500);
+  };
+
+  // Titre
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.className = 'card-edit-titre';
+  inp.value = it.titre || '';
+  inp.placeholder = 'Titre…';
+  inp.addEventListener('input', () => { it.titre = inp.value; scheduleSave(); });
+  titleEl.replaceWith(inp);
+
+  let last = inp;
+
+  // Contenu riche (fiches)
+  if (theme === 'fiches') {
+    const prev = card.querySelector('.item-fiche-preview');
+    if (prev) prev.remove();
+    const ed = document.createElement('div');
+    ed.className = 'card-edit-texte';
+    ed.contentEditable = 'true';
+    ed.dataset.ph = 'Contenu de la fiche…';
+    ed.innerHTML = it.texte || '';
+    ed.addEventListener('input', () => { it.texte = ed.innerHTML; scheduleSave(); });
+    ed.addEventListener('paste', e => {
+      e.preventDefault();
+      document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+    });
+    last.insertAdjacentElement('afterend', ed);
+    last = ed;
+  }
+
+  // URL (liens)
+  if (theme === 'liens') {
+    const urlOld = card.querySelector('.item-fiche-url');
+    if (urlOld) urlOld.remove();
+    const u = document.createElement('input');
+    u.type = 'text';
+    u.className = 'card-edit-url';
+    u.value = it.url || '';
+    u.placeholder = 'https://…';
+    u.addEventListener('input', () => { it.url = u.value; scheduleSave(); });
+    last.insertAdjacentElement('afterend', u);
+    last = u;
+  }
+
+  last.insertAdjacentElement('afterend', ind);
+
+  // Entrée dans le titre → passe au champ suivant
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const next = inp.nextElementSibling;
+      if (next && next !== ind) next.focus(); else stopCardEdit();
+    }
+  });
+
+  card.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); stopCardEdit(); } });
+  setTimeout(() => document.addEventListener('mousedown', cardEditOutside, true), 0);
+  inp.focus();
+  inp.setSelectionRange(inp.value.length, inp.value.length);
+}
+
+function cardEditOutside(e) {
+  const card = document.querySelector('.item-fiche.card-editing');
+  if (card && !card.contains(e.target)) stopCardEdit();
+}
+
+function stopCardEdit() {
+  if (cardEditIdx === null) return;
+  document.removeEventListener('mousedown', cardEditOutside, true);
+  clearTimeout(cardEditSaveT);
+  const it = items[cardEditIdx];
+  cardEditIdx = null;
+  if (it) gItemUpdate(it);   // flush immédiat des dernières frappes
+  renderColMain();
+}  
+
+  
 function renderItems(colItems, theme, vue) {
   if (!colItems.length) return `<div class="col-empty" style="padding:24px 0"><div class="col-empty-icon" style="font-size:22px;opacity:.3">${theme==='listes'?'☑':theme==='liens'?'🔗':'📄'}</div>Aucun élément pour l'instant</div>`;
   if (vue === 'table') return renderItemsTable(colItems, theme);
@@ -7592,7 +7731,7 @@ function renderItemsCards(colItems, theme) {
       const idx = items.indexOf(it);
       const preview = (it.texte||'').replace(/<[^>]+>/g,'').substring(0,90);
       const tagHtml = tagsHtml(it.tag);
-      return `<div class="item-fiche" data-item-idx="${idx}" onclick="openFicheModal(${idx})">
+      return `<div class="item-fiche" data-item-idx="${idx}" onclick="cardClick(${idx},'fiche')" ondblclick="startCardEdit(event,${idx})">
         <span class="card-drag-handle" onclick="event.stopPropagation()">&#8942;&#8942;</span>
         ${coverImg(it.cover, 'item-cover-card')}
         <div class="item-fiche-body">
@@ -7623,7 +7762,7 @@ function renderItemsCards(colItems, theme) {
     const html = colItems.map((it) => {
       const idx = items.indexOf(it);
       const tagHtml = tagsHtml(it.tag);
-      return `<div class="item-fiche" data-item-idx="${idx}">
+      return `<div class="item-fiche" data-item-idx="${idx}" ondblclick="startCardEdit(event,${idx})">
         <span class="card-drag-handle" onclick="event.stopPropagation()">&#8942;&#8942;</span>
         ${coverImg(it.cover, 'item-cover-card')}
         <div class="item-fiche-body">
@@ -7642,7 +7781,7 @@ function renderItemsCards(colItems, theme) {
       const idx = items.indexOf(it);
       const tagHtml = tagsHtml(it.tag);
       const urlDisplay = it.url ? it.url.replace(/^https?:\/\//,'').split('/')[0] : '';
-      return `<div class="item-fiche" data-item-idx="${idx}" onclick="openLienCard(${idx})">
+      return `<div class="item-fiche" data-item-idx="${idx}" onclick="cardClick(${idx},'lien')" ondblclick="startCardEdit(event,${idx})">
         <span class="card-drag-handle" onclick="event.stopPropagation()">&#8942;&#8942;</span>
         ${coverImg(it.cover, 'item-cover-card')}
         <div class="item-fiche-body">
