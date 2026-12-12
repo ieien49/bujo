@@ -3138,8 +3138,9 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
       <div id="itemModFields"><!-- dynamique selon thème --></div>
       <div class="cmod-act">
         <button class="cbtn-del" id="itemBtnDel" style="display:none" onclick="deleteItem()">Supprimer</button>
-        <button class="cbtn-c" onclick="closeItemMod()">Annuler</button>
-        <button class="cbtn-s" onclick="saveItem()">Enregistrer</button>
+        <span id="itemSaveState" style="font-size:11px;color:var(--muted);align-self:center"></span>
+        <button class="cbtn-c" onclick="cancelItemMod()">Annuler</button>
+        <button class="cbtn-s" onclick="saveItem()">Terminé</button>
       </div>
     </div>
   </div>
@@ -3156,7 +3157,7 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
         </button>
         <button class="btn-ico" onclick="closeFicheModal()" style="margin-left:4px">✕</button>
       </div>
-      <div class="fiche-modal-body" id="ficheModalBody"></div>
+      <div class="fiche-modal-body" id="ficheModalBody" ondblclick="handleFicheDblClick(event)" title="Double-cliquer pour modifier"></div>
     </div>
   </div>
   <!-- ══════════════════════════════════════════
@@ -7837,6 +7838,21 @@ function ficheModalEdit() {
   closeFicheModal();
   openItemMod(idx, 'fiches');
 }
+function handleFicheDblClick(e) {
+  if (e.target.closest('a')) return; // les liens gardent leur comportement
+  window.getSelection()?.removeAllRanges();
+  ficheModalEdit();
+  // Curseur à la fin du contenu (après le focus du titre fait par openItemMod)
+  setTimeout(() => {
+    const ed = document.getElementById('imoTexte');
+    if (!ed) return;
+    ed.focus();
+    const r = document.createRange();
+    r.selectNodeContents(ed); r.collapse(false);
+    const sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(r);
+  }, 100);
+}
 
 // ── Toggle item liste ──
 function toggleItem(idx) {
@@ -7968,7 +7984,91 @@ function hexCopyToast(msg) {
   setTimeout(() => { t.remove(); }, 1900);
 }
 
+// ── Enregistrement automatique de la modale item ──
+let itemSession = null;   // élément existant en cours d'édition
+let itemSaveTimer = null;
+
+function readItemForm() {
+  const val = id => document.getElementById(id)?.value.trim() || '';
+  const texteEl = document.getElementById('imoTexte');
+  return {
+    titre: val('imoTitre'),
+    url:   val('imoUrl'),
+    cover: val('imoCover'),
+    tag:   splitTags(val('imoTag')).map(normalizeTag).join(', '),
+    texte: texteEl ? (texteEl.tagName==='TEXTAREA' ? texteEl.value : texteEl.innerHTML) : '',
+    col_id: document.getElementById('imoColId')?.value || selColId
+  };
+}
+// Recherche par identifiant : la liste peut être rechargée pendant l'édition
+function itemSessionIdx() {
+  if (!itemSession) return -1;
+  return items.findIndex(x => x.id === itemSession.id || (itemSession.gid && x.gid === itemSession.gid));
+}
+function setItemSaveState(txt) {
+  const el = document.getElementById('itemSaveState');
+  if (el) el.textContent = txt;
+}
+function persistItem(it) {
+  const p = gItemUpdate(it);
+  if (!p) return;
+  setItemSaveState('Enregistrement…');
+  p.then(res => setItemSaveState(res ? 'Enregistré ✓' : 'En attente de connexion'));
+}
+function autoSaveItem() {
+  clearTimeout(itemSaveTimer);
+  const idx = itemSessionIdx();
+  if (idx < 0) return;
+  const form = readItemForm();
+  const sig = JSON.stringify(form);
+  if (sig === itemSession.last) return; // rien n'a changé
+  itemSession.last = sig;
+  itemSession.changed = true;
+  // Titre et URL vidés (souvent le temps de retaper) : on garde les anciens
+  if (!form.titre && !form.url) { form.titre = items[idx].titre; form.url = items[idx].url; }
+  items[idx] = {...items[idx], ...form};
+  persistItem(items[idx]);
+}
+function scheduleItemSave() {
+  if (!itemSession) return;
+  clearTimeout(itemSaveTimer);
+  itemSaveTimer = setTimeout(autoSaveItem, 800);
+}
+['input','change','click','focusout'].forEach(type =>
+  document.getElementById('itemModOv').addEventListener(type, scheduleItemSave));
+window.addEventListener('pagehide', autoSaveItem);
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoSaveItem(); });
+
+function createItemFromForm() {
+  const form = readItemForm();
+  const tmp = document.createElement('div'); tmp.innerHTML = form.texte;
+  if (!form.titre && !form.url && !tmp.textContent.trim()) return false;
+  const ni = {id:'i'+Date.now(), ...form, fait:false};
+  items.push(ni);
+  gItemAdd(ni);
+  return true;
+}
+function hideItemMod() {
+  clearTimeout(itemSaveTimer);
+  document.getElementById('itemModOv').classList.remove('open');
+  itemSession = null; editItemIdx = null;
+}
+// Annuler : revient à l'état d'ouverture de la modale
+function cancelItemMod() {
+  const idx = itemSessionIdx();
+  const revert = idx >= 0 && itemSession.changed;
+  if (revert) {
+    items[idx] = {...itemSession.orig, gid: items[idx].gid};
+    gItemUpdate(items[idx]);
+  }
+  hideItemMod();
+  if (revert) renderColMain();
+}
+
 function openItemMod(idx, theme) {
+  autoSaveItem();
+  itemSession = null;
+  setItemSaveState('');
   editItemIdx = idx !== null && idx !== undefined ? idx : null;
   const it = editItemIdx !== null ? items[editItemIdx] : null;
   const col = cols.find(c => c.id === selColId);
@@ -7976,10 +8076,19 @@ function openItemMod(idx, theme) {
   document.getElementById('itemModTitle').textContent = it ? 'Modifier' : 'Nouvel élément';
   document.getElementById('itemBtnDel').style.display = it ? 'block' : 'none';
   renderItemModFields(th, it);
+  if (it) itemSession = {id: it.id, gid: it.gid, orig: {...it}, last: JSON.stringify(readItemForm()), changed: false};
   document.getElementById('itemModOv').classList.add('open');
   setTimeout(()=>{ const f=document.getElementById('imoTitre'); if(f)f.focus(); },60);
 }
-function closeItemMod() { document.getElementById('itemModOv').classList.remove('open'); editItemIdx=null; }
+// Toute fermeture (clic extérieur, Échap, Terminé) enregistre
+function closeItemMod() {
+  if (!document.getElementById('itemModOv').classList.contains('open')) return;
+  let changed = false;
+  if (itemSession) { autoSaveItem(); changed = itemSession.changed; }
+  else if (editItemIdx === null) changed = createItemFromForm();
+  hideItemMod();
+  if (changed) renderColMain();
+}
 function handleItemModClick(e) { if(e.target===document.getElementById('itemModOv'))closeItemMod(); }
 document.getElementById('itemModOv').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
@@ -8068,32 +8177,14 @@ function normalizeTag(tag) {
   return existing || tag;
 }
 
-function saveItem() {
-  const titre   = document.getElementById('imoTitre')?.value.trim()||'';
-  const url     = document.getElementById('imoUrl')?.value.trim()||'';
-  const cover   = document.getElementById('imoCover')?.value.trim()||'';
-  const tag     = splitTags(document.getElementById('imoTag')?.value||'').map(normalizeTag).join(', ');
-  const colId   = document.getElementById('imoColId')?.value || selColId;
-  const texteEl = document.getElementById('imoTexte');
-  const texte   = texteEl ? (texteEl.tagName==='TEXTAREA' ? texteEl.value : texteEl.innerHTML) : '';
-  if (!titre && !url) { const f=document.getElementById('imoTitre'); if(f)f.focus(); return; }
-  if (editItemIdx !== null) {
-    items[editItemIdx] = {...items[editItemIdx], titre, url, cover, tag, texte, col_id: colId};
-    gItemUpdate(items[editItemIdx]);
-  } else {
-    const ni = {id:'i'+Date.now(), col_id: colId, titre, url, cover, tag, texte, fait:false};
-    items.push(ni);
-    gItemAdd(ni);
-  }
-  closeItemMod();
-  renderColMain();
-}
+function saveItem() { closeItemMod(); }
 
 function deleteItem() {
-  if (editItemIdx === null) return;
-  gItemDelete(items[editItemIdx]);
-  items.splice(editItemIdx, 1);
-  closeItemMod();
+  const idx = itemSessionIdx();
+  if (idx < 0) return;
+  gItemDelete(items[idx]);
+  items.splice(idx, 1);
+  hideItemMod();
   closeFicheDrawer();
   renderColMain();
 }
@@ -8171,7 +8262,7 @@ function gItemAdd(it) {
 function gItemUpdate(it) {
   if(typeof grist==='undefined'||!it.gid)return;
   const col = cols.find(c => c.id === it.col_id);
-  OfflineSync.applyUserActions([['UpdateRecord','Items',it.gid,{collection:col?.gid||0,titre:it.titre,texte:it.texte,url:it.url,cover:it.cover||'',tag:it.tag,fait:!!it.fait,ordre:it.ordre||0}]]).catch(console.error);
+  return OfflineSync.applyUserActions([['UpdateRecord','Items',it.gid,{collection:col?.gid||0,titre:it.titre,texte:it.texte,url:it.url,cover:it.cover||'',tag:it.tag,fait:!!it.fait,ordre:it.ordre||0}]]).catch(console.error);
 }
 function gItemDelete(it) {
   if(typeof grist==='undefined'||!it.gid)return;
