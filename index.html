@@ -2383,6 +2383,9 @@ select.cour-input-field { -webkit-appearance: menulist; appearance: menulist; }
 #mypadRoot .col-body{display:flex;flex-direction:column;gap:10px;min-height:44px;border-radius:8px}
 #mypadRoot .col-add{justify-content:center;background:transparent;border-style:dashed}
 #mypadRoot .col-new{flex:none;width:200px;justify-content:center;background:#F9FAFB;border-style:dashed;padding:12px}
+#mypadRoot .cols-wrap{align-items:stretch}
+#mypadRoot .col-new{align-self:flex-start}
+#mypadRoot .col-h{position:relative;z-index:10;background:#fff}
 #mypadRoot .drop-ind{height:4px;border-radius:2px;background:#3B82F6;flex:none}
 #mypadRoot .grip{position:absolute;right:6px;bottom:6px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(255,255,255,.85);border:1px solid #E5E7EB;color:#6B7280;cursor:grab;touch-action:none;opacity:.55}
 #mypadRoot .card:hover .grip{opacity:1}
@@ -11457,12 +11460,26 @@ function layoutZoom(c){
   b.style.minHeight = (H / z) + 'px';
   b._z = z;
 }
+/* En-têtes de colonnes figés (compatible avec le zoom) */
+function stickCols(wrap){
+  const top = wrap.getBoundingClientRect().top;
+  wrap.querySelectorAll('.board.colonnes .col').forEach(col => {
+    const h = col.querySelector('.col-h');
+    const y = Math.min((top - col.getBoundingClientRect().top) / zoom - 11,
+                       col.offsetHeight - h.offsetHeight - 22);
+    h.style.transform = y > 0 ? 'translateY(' + y + 'px)' : '';
+  });
+}
+document.addEventListener('scroll', e => {
+  const w = e.target;
+  if(w.classList && (w.classList.contains('board-wrap') || w.classList.contains('fs-body'))) stickCols(w);
+}, true);
 function applyZoom(c){
   const b = c.board;
   if(b._zro){ b._zro.disconnect(); b._zro = null; }
-  layoutZoom(c);
+  layoutZoom(c); stickCols(c.wrap);
   let q = false;
-  b._zro = new ResizeObserver(() => { if(q) return; q = true; requestAnimationFrame(() => { q = false; layoutZoom(c); }); });
+  b._zro = new ResizeObserver(() => { if(q) return; q = true; requestAnimationFrame(() => { q = false; layoutZoom(c); stickCols(c.wrap); }); });
   b._zro.observe(b);
   b.querySelectorAll('.card, .col').forEach(el => b._zro.observe(el));
 }
